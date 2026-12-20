@@ -30,9 +30,9 @@
     "manual:auth": "node manual/auth.mjs",
     "dev:approve": "node manual/approve-bridge.mjs",
     "manual": "node manual/run.mjs",
-    "deploy": "wrangler deploy",
+    "deploy": "npm run sync && npm test && wrangler deploy",
     "cf-typegen": "wrangler types",
-    "prepublishOnly": "npm run test && npm run build && node scripts/check-snapshots.mjs"
+    "prepublishOnly": "npm run sync && npm run test && npm run build && node scripts/check-snapshots.mjs"
   },
   "keywords": [
     "audiodn",

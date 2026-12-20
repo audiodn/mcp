@@ -350,9 +350,12 @@ then `mcp-publisher publish`.
 
 ## Keeping docs fresh
 
-Bundled snapshots live in `assets/snapshots/`. Refresh them from the public site
-with `npm run sync`; `prepublishOnly` verifies they are consistent before a
-release.
+Bundled snapshots live in `assets/snapshots/`. `npm run deploy` and
+`npm publish` re-sync them from the public site (`npm run sync`) and run the
+tests first, so a release always ships the current OpenAPI and docs. If the
+site has not been deployed yet, the contract tests fail and the release stops:
+deploy the API and website first. To sync from a local monorepo checkout, use
+`AUDIODN_LOCAL_PUBLIC=../audiodn-mono/www/public npm run sync`.
 
 ## Reference
 
