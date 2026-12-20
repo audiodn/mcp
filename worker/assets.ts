@@ -16,6 +16,8 @@ import webhooks from '../assets/guides/webhooks.md';
 import workflows from '../assets/guides/workflows.md';
 import webComponents from '../assets/guides/web-components.md';
 import nativePlayback from '../assets/guides/native-playback.md';
+import gatedPlayback from '../assets/guides/gated-playback.md';
+import transcription from '../assets/guides/transcription.md';
 
 export const version: string = (pkg as { version: string }).version;
 
@@ -31,6 +33,8 @@ const guides: Record<string, string> = {
   workflows,
   'web-components': webComponents,
   'native-playback': nativePlayback,
+  'gated-playback': gatedPlayback,
+  transcription,
 };
 
 export const store = DocStore.fromData({

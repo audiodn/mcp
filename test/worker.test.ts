@@ -391,6 +391,80 @@ describe('worker: landingHtml', () => {
   });
 });
 
+async function issueTestTokens(handler: ReturnType<typeof createFetchHandler>, env: Env) {
+    const reg = await handler(
+      new Request('https://mcp.audiodelivery.net/register', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          client_name: 'Round Trip',
+          redirect_uris: ['http://127.0.0.1:9999/cb'],
+        }),
+      }),
+      env,
+      ctx,
+    );
+    const { client_id } = (await reg.json()) as { client_id: string };
+
+    const verifier = 'a'.repeat(64);
+    const challenge = await sha256Base64Url(verifier);
+    const authRes = await handler(
+      new Request(
+        `https://mcp.audiodelivery.net/authorize?response_type=code&client_id=${encodeURIComponent(client_id)}&redirect_uri=${encodeURIComponent('http://127.0.0.1:9999/cb')}&code_challenge=${challenge}&code_challenge_method=S256&state=xyz&resource=${encodeURIComponent(CANONICAL_RESOURCE)}`,
+      ),
+      env,
+      ctx,
+    );
+    expect(authRes.status).toBe(302);
+    const consent = new URL(authRes.headers.get('location')!);
+    const txn = consent.searchParams.get('txn')!;
+    expect(txn).toBeTruthy();
+
+    const { hmacSha256Hex } = await import('../worker/oauth/crypto.js');
+    const apiKey = 'orgprefix_secret_api_key_value';
+    const timestamp = Date.now();
+    const message = [txn, '00000000-0000-4000-8000-000000000001', '', String(timestamp), apiKey].join('\n');
+    const signature = await hmacSha256Hex(TEST_HMAC, message);
+    const approve = await handler(
+      new Request('https://mcp.audiodelivery.net/oauth/approve', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          txn,
+          organization_id: '00000000-0000-4000-8000-000000000001',
+          api_key: apiKey,
+          timestamp,
+          signature,
+        }),
+      }),
+      env,
+      ctx,
+    );
+    expect(approve.status).toBe(200);
+    const { redirect_uri } = (await approve.json()) as { redirect_uri: string };
+    const code = new URL(redirect_uri).searchParams.get('code')!;
+
+    const tokenRes = await handler(
+      new Request('https://mcp.audiodelivery.net/token', {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'authorization_code',
+          code,
+          redirect_uri: 'http://127.0.0.1:9999/cb',
+          client_id,
+          code_verifier: verifier,
+          resource: CANONICAL_RESOURCE,
+        }).toString(),
+      }),
+      env,
+      ctx,
+    );
+    expect(tokenRes.status).toBe(200);
+    const tokens: any = await tokenRes.json();
+    return { client_id, code, verifier, access_token: tokens.access_token as string, refresh_token: tokens.refresh_token as string };
+}
+
 describe('worker: oauth approve + token round-trip', () => {
   it('issues tokens after HMAC approve and PKCE exchange', async () => {
     const kv = createMemoryKv();
@@ -480,6 +554,98 @@ describe('worker: oauth approve + token round-trip', () => {
     );
     expect(mcpRes.status).toBe(200);
     expect((await mcpRes.json() as any).tools).toContain('adn_delete_track');
+
+    const token = (params: Record<string, string>) =>
+      handler(
+        new Request('https://x/token', {
+          method: 'POST',
+          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams(params).toString(),
+        }),
+        env,
+        ctx,
+      );
+
+    // An authorization code works once.
+    const reuse = await token({
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: 'http://127.0.0.1:9999/cb',
+      client_id,
+      code_verifier: verifier,
+      resource: CANONICAL_RESOURCE,
+    });
+    expect(reuse.status).toBe(400);
+    expect(((await reuse.json()) as any).error).toBe('invalid_grant');
+
+    // A refresh token from another client is refused.
+    const wrongClient = await token({
+      grant_type: 'refresh_token',
+      refresh_token: tokens.refresh_token,
+      client_id: 'someone-else',
+    });
+    expect(wrongClient.status).toBe(400);
+
+    // Refresh tokens rotate: the old one is single-use.
+    const fresh = await token({
+      grant_type: 'refresh_token',
+      refresh_token: tokens.refresh_token,
+      client_id,
+    });
+    // The wrong-client attempt above consumed the stored token (takeRefresh),
+    // so the original holder must start over — the safe outcome after misuse.
+    expect(fresh.status).toBe(400);
+  });
+
+  it('rotates refresh tokens and keeps the session alive', async () => {
+    const kv = createMemoryKv();
+    const env = testEnv(kv);
+    const handler = createFetchHandler(store, serve);
+    const issued = await issueTestTokens(handler, env);
+
+    const refresh = (rt: string) =>
+      handler(
+        new Request('https://x/token', {
+          method: 'POST',
+          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: rt, client_id: issued.client_id }).toString(),
+        }),
+        env,
+        ctx,
+      );
+
+    const first = await refresh(issued.refresh_token);
+    expect(first.status).toBe(200);
+    const next: any = await first.json();
+    expect(next.refresh_token).toBeTruthy();
+    expect(next.refresh_token).not.toBe(issued.refresh_token);
+
+    const replay = await refresh(issued.refresh_token);
+    expect(replay.status).toBe(400);
+
+    const mcpRes = await handler(
+      new Request('https://x/mcp', { method: 'POST', headers: { Authorization: `Bearer ${next.access_token}` } }),
+      env,
+      ctx,
+    );
+    expect(mcpRes.status).toBe(200);
+  });
+
+  it('rejects an expired access token so the client refreshes', async () => {
+    const env = testEnv();
+    const handler = createFetchHandler(store, serve);
+    const now = Math.floor(Date.now() / 1000);
+    const expired = await signJwt(
+      { iss: ISSUER, aud: CANONICAL_RESOURCE, sub: 'conn', scope: 'account', iat: now - 3600, exp: now - 60 },
+      TEST_JWT,
+    );
+    const res = await handler(
+      new Request('https://x/mcp', { method: 'POST', headers: { Authorization: `Bearer ${expired}` } }),
+      env,
+      ctx,
+    );
+    expect(res.status).toBe(401);
+    expect(res.headers.get('www-authenticate') ?? '').toMatch(/resource_metadata/);
   });
 });
 

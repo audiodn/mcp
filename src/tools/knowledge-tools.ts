@@ -99,7 +99,7 @@ export function createKnowledgeTools(
     {
       name: 'adn_get_guide',
       description:
-        'Get a concise, canonical guide for a core AudioDN concept. Topics: authentication, upload, processing, playback, webhooks, output-types (alias: variant-types), security, compatibility, workflows, web-components, native-playback.',
+        'Get a concise, canonical guide for a core AudioDN concept. Topics: authentication, upload, processing, playback, webhooks, output-types (alias: variant-types), security, compatibility, workflows, web-components (all attributes, events, and --adn-* theming variables), native-playback, gated-playback (preview for everyone, full version after login/purchase), transcription.',
       inputSchema: z.object({ topic: z.enum(GUIDE_TOPICS) }),
       annotations: { ...LOCAL_READ_ONLY, title: 'Get guide' },
       handler: (args: any) => {

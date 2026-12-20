@@ -1,6 +1,8 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import {
   CallToolRequestSchema,
+  GetPromptRequestSchema,
+  ListPromptsRequestSchema,
   ListToolsRequestSchema,
   ListResourcesRequestSchema,
   ReadResourceRequestSchema,
@@ -8,6 +10,7 @@ import {
 import type { AdnClient } from './client.js';
 import type { DocStore } from './docs/store.js';
 import { SERVER_INSTRUCTIONS } from './instructions.js';
+import { PROMPTS, getPrompt } from './prompts.js';
 import { listResourceDescriptors, readResource } from './resources.js';
 import { zodToJsonSchema } from './schema.js';
 import { selectTools } from './tools/select.js';
@@ -28,7 +31,7 @@ export function buildServer(opts: BuildServerOptions): Server {
   const server = new Server(
     { name: 'audiodn-mcp', version },
     {
-      capabilities: { tools: {}, resources: {} },
+      capabilities: { tools: {}, resources: {}, prompts: {} },
       instructions: SERVER_INSTRUCTIONS,
     },
   );
@@ -57,6 +60,21 @@ export function buildServer(opts: BuildServerOptions): Server {
   });
 
   registerResources(server, store);
+
+  server.setRequestHandler(ListPromptsRequestSchema, async () => ({
+    prompts: PROMPTS.map((p) => ({
+      name: p.name,
+      title: p.title,
+      description: p.description,
+      arguments: p.args.map((a) => ({ name: a.name, description: a.description, required: Boolean(a.required) })),
+    })),
+  }));
+
+  server.setRequestHandler(GetPromptRequestSchema, async (req) => {
+    const result = getPrompt(req.params.name, req.params.arguments ?? {});
+    if (!result) throw new Error(`Unknown prompt: ${req.params.name}`);
+    return result;
+  });
 
   return server;
 }

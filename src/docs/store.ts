@@ -11,6 +11,8 @@ export const GUIDE_TOPICS = [
   'workflows',
   'web-components',
   'native-playback',
+  'gated-playback',
+  'transcription',
 ] as const;
 
 export type GuideTopic = (typeof GUIDE_TOPICS)[number];

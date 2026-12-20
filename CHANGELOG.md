@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.10.0
+
+- Gated playback: `adn_setup_gated_playback` sets up "preview for everyone,
+  full version after purchase" (preview-only player key, public HTML, server
+  code in node/python/php, paid-page HTML) and asks for the preview preset
+  first when it is missing. New guide `gated-playback`.
+- Transcription: `adn_transcribe_track`, `adn_get_transcript`; track outputs
+  accept `transcribe` with `language` and `diarize`. New guide `transcription`.
+- Embeds: `adn_build_uploader_embed`, `adn_build_recorder_embed`; the player
+  builder emits `outputs=` and takes `theme`, `locale`, `accent_color`, and
+  `--adn-*` `css_vars`. The `web-components` guide documents every attribute,
+  event, and theming variable.
+- Org presets: `apply_to_existing` (+ `collection_id`) processes the existing
+  library. Client keys take `output_indexes` and `is_downloadable`; play
+  sessions take `output_indexes` (`variants` stays as an alias).
+- Track listing and `adn_find_resource` search the whole organization when no
+  collection is given.
+- Server instructions rewritten as an intent map with fr/es/de vocabulary.
+  Six MCP prompts (`preview-then-full`, `add-player`, `collect-uploads`,
+  `output-presets`, `transcribe`, `usage-report`) on stdio and hosted.
+- Domain is audiodelivery.net everywhere. Bundled OpenAPI snapshot is 1.6.0.
+  Requires the API release that adds `GET /v1/track` and transcribe outputs.
+
 ## 0.9.0
 
 - Default collection: omitted `collection_id` on create-track / upload-session /

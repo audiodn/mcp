@@ -198,10 +198,18 @@ env = { ADN_API_KEY = "adn_..." }
 | `adn_search_docs` | Keyword search over bundled docs + OpenAPI summaries. |
 | `adn_list_operations` | List all REST operations (operationId, method, path). |
 | `adn_get_operation` | Full OpenAPI definition for one operationId. |
-| `adn_get_guide` | Canonical guide (authentication, upload, processing, playback, webhooks, output-types / variant-types, security, compatibility). |
+| `adn_get_guide` | Canonical guide: authentication, upload, processing, playback, webhooks, output-types, security, compatibility, workflows, web-components (attributes, events, `--adn-*` theming), native-playback, gated-playback, transcription. |
 | `adn_list_output_types` | The seven output types and which are API-creatable (`adn_list_variant_types` is a legacy alias). |
 
-On the **hosted** endpoint these (plus `adn_build_player_embed`) work without
+### Embed builders (offline)
+
+| Tool | Description |
+| --- | --- |
+| `adn_build_player_embed` | Paste-ready `<audiodn-player>` (`outputs`, theme, locale, `accent_color`, `--adn-*` `css_vars`) |
+| `adn_build_uploader_embed` | Paste-ready `<audiodn-uploader>` |
+| `adn_build_recorder_embed` | Paste-ready `<audiodn-recorder>` (codec, max duration, countdown, layout) |
+
+On the **hosted** endpoint these work without
 an account. Live API tools require OAuth. On **stdio** knowledge tools work
 without `ADN_API_KEY`.
 
@@ -210,11 +218,11 @@ without `ADN_API_KEY`.
 | Tool | Description | Annotation |
 | --- | --- | --- |
 | `adn_get_organization` / `adn_update_organization` | Read/update org (id derived from API key when omitted) | read-only / write |
-| `adn_create_client_key` | Mint player / uploader / share key (returned once) | write |
+| `adn_create_client_key` | Mint player / uploader / share key (returned once); limit with `output_indexes`, allow downloads with `is_downloadable` | write |
 | `adn_list_api_keys` / `adn_revoke_api_key` | List key metadata / soft-delete (signing keys refused) | read-only / destructive |
 | `adn_list_plans` / `adn_get_subscription` / `adn_list_transactions` | Account plan and subscription | read-only |
 | `adn_create_checkout` / `adn_create_billing_portal` | Stripe checkout / portal URLs | write |
-| `adn_get_ai_credits` / activity / rates / `adn_create_ai_credits_topup` | AI credit wallet and top-up URL | read-only / write |
+| `adn_get_ai_credits` / `adn_get_ai_credit_activity` / `adn_get_ai_credit_rates` / `adn_create_ai_credits_topup` | AI credit wallet and top-up URL | read-only / write |
 | `adn_list_creators` / `adn_get_creator` | Read creators | read-only |
 | `adn_create_creator` / `adn_update_creator` | Create/update creator | write |
 | `adn_delete_creator` | Delete creator | destructive |
@@ -222,7 +230,7 @@ without `ADN_API_KEY`.
 | `adn_create_collection` / `adn_update_collection` | Create/update collection | write |
 | `adn_delete_collection` | Delete collection + its tracks | destructive |
 | `adn_create_collection_cover` | Mint a fresh collection cover upload URL | write |
-| `adn_list_tracks` / `adn_get_track` | Read tracks. `adn_get_track` is metadata; use processing tools for readiness | read-only |
+| `adn_list_tracks` / `adn_get_track` | Read tracks (whole organization unless `collection_id` is given). `adn_get_track` is metadata; use processing tools for readiness | read-only |
 | `adn_find_resource` | Exact name lookup for collection, creator, or track. Ambiguous names return candidates and do not create | read-only |
 | `adn_get_processing` | Uncached snapshot: `upload_accepted`, `playable`, per-output state | read-only |
 | `adn_wait_for_processing` | Short wait (default 12s) for playback, one output, settle, or cover. `pending` means call again with the same ids | read-only |
@@ -232,14 +240,27 @@ without `ADN_API_KEY`.
 | `adn_create_track_cover` | Mint a fresh track cover upload URL | write |
 | `adn_create_upload_session` / `adn_get_upload_session` | Manage upload sessions (optional nested `track`) | write / read-only |
 | `adn_create_track_in_upload_session` | Register a track, get `track_upload.upload_url` | write |
-| `adn_create_play_session` / `adn_get_play_session` | Mint/read play sessions (output indexes via `variants` wire field) | write / read-only |
+| `adn_create_play_session` / `adn_get_play_session` | Mint/read play sessions (`output_indexes`; `variants` is a legacy alias) | write / read-only |
 | `adn_get_play_track` | Signed URLs for a track inside a play session | read-only |
 | `adn_get_play_download` | Signed download URL for one output index (downloadable sessions) | read-only |
 | `adn_list_output_presets` / `adn_get_output_preset` | List/get org output presets (legacy: `adn_list_variants` / `adn_get_variant`) | read-only |
-| `adn_create_output_preset` / `adn_update_output_preset` / `adn_delete_output_preset` | Org preset create / limited update / soft-delete | write / destructive |
+| `adn_create_output_preset` / `adn_update_output_preset` / `adn_delete_output_preset` | Org preset create (`apply_to_existing` processes the current library) / limited update / soft-delete | write / destructive |
 | `adn_apply_output_preset_category` | Seed recommended presets for a use-case category | write |
-| `adn_create_track_output` | Add a track-specific transcode/preview output (legacy: `adn_create_track_variant`) | write |
+| `adn_create_track_output` | Add a track-specific transcode, preview, or transcribe output (legacy: `adn_create_track_variant`) | write |
+| `adn_transcribe_track` / `adn_get_transcript` | Transcribe a track (AI Credits; language optional, diarize) and read the text + captions state | write / read-only |
+| `adn_setup_gated_playback` | Preview for everyone, full version after purchase: preview-only key, public HTML, server code (node/python/php), paid-page HTML | write |
 | `adn_get_cover_status` | Cover colour extraction status | read-only |
+| `adn_get_webhooks` / `adn_set_webhooks` / `adn_test_webhook` | Read, set or clear, and test organization webhook URLs | read-only / write |
+| `adn_get_plays` | Play sessions started, by collection, track, creator, or day | read-only |
+| `adn_get_delivery` | File requests and bandwidth by output (e.g. preview vs full), track, or day | read-only |
+| `adn_get_usage` | Storage, processing, and cost per day or month | read-only |
+| `adn_get_upload_stats` / `adn_get_ai_spend` | Uploads per collection or day; AI credit spend | read-only |
+
+## Prompts
+
+Hosts that support MCP prompts show these as quick actions:
+`preview-then-full`, `add-player`, `collect-uploads`, `output-presets`,
+`transcribe`, `usage-report`. Each takes an optional `language` (en, fr, es, de).
 
 ## Resources
 

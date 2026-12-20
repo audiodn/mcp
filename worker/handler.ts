@@ -1,5 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { z } from 'zod';
+import { PROMPTS, getPrompt } from '../src/prompts.js';
+import { z } from 'zod';
 import { normalizeApiKey } from '../src/api-key.js';
 import { AdnClient } from '../src/client.js';
 import type { DocStore } from '../src/docs/store.js';
@@ -159,6 +160,18 @@ export function createRequestServer(
           ],
         };
       },
+    );
+  }
+
+  for (const prompt of PROMPTS) {
+    const argsSchema: Record<string, z.ZodTypeAny> = {};
+    for (const a of prompt.args) {
+      argsSchema[a.name] = a.required ? z.string().describe(a.description) : z.string().optional().describe(a.description);
+    }
+    server.registerPrompt(
+      prompt.name,
+      { title: prompt.title, description: prompt.description, argsSchema: argsSchema as any },
+      (args: Record<string, string | undefined>) => getPrompt(prompt.name, args)!,
     );
   }
 
