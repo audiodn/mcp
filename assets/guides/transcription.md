@@ -29,7 +29,10 @@ language of the user's request does not matter, only the audio's.
 seeds a `transcript` preset with the other recommended outputs (other
 categories, including `voice_messages`, do not include transcription). Organization-wide
 transcription is gated by AI Credits; if it does not appear, enable it in the
-dashboard (Output presets).
+dashboard (Output presets). With `apply_to_existing`, the category's other
+presets are applied to existing tracks, but the transcript preset is not (that
+would spend AI Credits on the whole library); transcribe older tracks one at a
+time with `adn_transcribe_track`.
 
 ## Uses
 

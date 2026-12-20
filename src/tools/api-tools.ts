@@ -986,7 +986,7 @@ export function createApiTools(
     {
       name: 'adn_apply_output_preset_category',
       description:
-        'Seed recommended organization output presets for a use-case category (POST /v1/output_preset/apply_category). Categories: podcasting, music, ecommerce, audiobooks, voice_messages, video, general. Existing indexes are skipped. This is how "switch me to the podcast presets" works without the dashboard advisor.',
+        'Seed recommended organization output presets for a use-case category (POST /v1/output_preset/apply_category). Categories: podcasting, music, ecommerce, audiobooks, voice_messages, video, general. Existing indexes are skipped. This is how "switch me to the podcast presets" works without the dashboard advisor. New presets apply to new uploads; pass apply_to_existing to also process the existing library (optionally one collection_id) and then adn_wait_for_processing. Transcription presets are never backfilled (that would spend AI Credits on every track): use adn_transcribe_track per track.',
       inputSchema: z.object({
         category_id: z.enum([
           'podcasting',
@@ -997,6 +997,15 @@ export function createApiTools(
           'video',
           'general',
         ]),
+        apply_to_existing: z
+          .boolean()
+          .optional()
+          .describe('Also process tracks already in the library with the presets this call creates (not transcription). Ask the user first for large libraries.'),
+        collection_id: z
+          .string()
+          .uuid()
+          .optional()
+          .describe('With apply_to_existing, only process tracks in this collection.'),
       }),
       annotations: { ...WRITE, title: 'Apply output preset category' },
       handler: (args: any) => client.applyOutputPresetCategory(args),

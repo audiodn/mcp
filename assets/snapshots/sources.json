@@ -1,12 +1,12 @@
 {
-  "openapiVersion": "1.6.1",
+  "openapiVersion": "1.6.2",
   "generatedBy": "scripts/sync-canonical.mjs",
   "sources": [
     {
       "name": "openapi.json",
       "url": "file:///Volumes/DEV/audiodn/audiodn-mono/www/public/openapi.json",
       "fetchedAt": "2026-12-20",
-      "sha256": "fd6c1c298321d387509864a6090c40afce422ced0275863be9eb0a19999fa8c7"
+      "sha256": "10d2474f72195cc7ab01f02997b52eeafeae8ed1a956965d70863c8fca7bb1d7"
     },
     {
       "name": "llms-full.txt",

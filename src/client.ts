@@ -439,7 +439,7 @@ export class AdnClient {
     return this.request('DELETE', `/v1/output_preset/${outputPresetId}`);
   }
 
-  applyOutputPresetCategory(body: { category_id: string }) {
+  applyOutputPresetCategory(body: { category_id: string; apply_to_existing?: boolean; collection_id?: string }) {
     return this.request('POST', `/v1/output_preset/apply_category`, body);
   }
 

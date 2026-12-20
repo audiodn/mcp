@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "AudioDN API",
-    "version": "1.6.1",
+    "version": "1.6.2",
     "summary": "Audio delivery infrastructure: upload, transcode, secure delivery, and playback.",
     "description": "AudioDN provides a REST API and embeddable web components for managing and delivering audio at scale.\n\nAuthentication: bearer token via the `Authorization` header. Use a server-side API key for full access; mint scoped client-side keys (Player or Uploader) for browsers and mobile apps. Client-side keys can only create play sessions (Player) or upload sessions (Uploader); every other endpoint needs an API Access key and answers 401 (403 on billing and AI Credit routes) to a client-side key.\n\nAll endpoints are prefixed with `/v1/`.",
     "contact": {
@@ -5067,7 +5067,7 @@
         ],
         "operationId": "applyOutputPresetCategory",
         "summary": "Apply recommended output preset category",
-        "description": "Seed recommended org presets for a use-case category. Duplicate indexes are skipped.",
+        "description": "Seed recommended org presets for a use-case category. Duplicate indexes are skipped. New presets apply to new uploads; pass apply_to_existing to also process tracks already in the library (one job per track for all new presets; optional collection_id limits it to one collection). Transcription presets are never backfilled, because that would spend AI Credits across the library; transcribe individual tracks with POST /v1/track/{track_id}/output. The response then includes applied_to_existing.",
         "security": [
           {
             "bearerAuth": []
@@ -5094,6 +5094,16 @@
                       "video",
                       "general"
                     ]
+                  },
+                  "apply_to_existing": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Also process tracks that already exist with the presets this call creates (not transcription)."
+                  },
+                  "collection_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "With apply_to_existing, only process tracks in this collection."
                   }
                 }
               }

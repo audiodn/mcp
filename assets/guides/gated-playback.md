@@ -25,8 +25,9 @@ adn_create_output_preset {
 }
 ```
 
-Shortcut: `adn_apply_output_preset_category { "category_id": "ecommerce" }` adds
-playback outputs plus a 30-second `preview` preset in one call.
+Shortcut: `adn_apply_output_preset_category { "category_id": "ecommerce", "apply_to_existing": true }`
+adds playback outputs plus a 30-second `preview` preset in one call and
+processes the existing library with them.
 
 `apply_to_existing` also processes tracks already uploaded (confirm with the
 user on large libraries; pass `collection_id` to limit it). New uploads get the
