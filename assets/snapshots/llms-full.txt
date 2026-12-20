@@ -304,7 +304,9 @@ Every page below is also available as clean Markdown by appending `.md` to its U
 - https://audiodelivery.net/docs — Overview and starting points
 - https://audiodelivery.net/docs/concepts — Core concepts and track lifecycle
 - https://audiodelivery.net/docs/output-presets — Available output types (legacy /docs/output-presets redirects)
+- https://audiodelivery.net/docs/guides/gated-playback — Preview for everyone, full version after purchase
 - https://audiodelivery.net/docs/guides/voice — Voice and transcription
+- https://audiodelivery.net/docs/guides/reporting — Usage metrics: plays (play sessions), delivery (requests per output), usage (storage, processing, cost)
 - https://audiodelivery.net/docs/api — API reference overview
 - https://audiodelivery.net/docs/api/organizations — Organization endpoints
 - https://audiodelivery.net/docs/api/creators — Creator endpoints

@@ -10,7 +10,7 @@ const byName = new Map(tools.map((t) => [t.name, t]));
 describe('DocStore (offline)', () => {
   it('reports version and bundled openapi version', () => {
     const about = store.about();
-    expect(about.openapiVersion).toBe('1.6.0');
+    expect(about.openapiVersion).toBe('1.6.1');
     expect(about.docsSource).toBe('bundled snapshot');
     expect(about.apiBase).toContain('api.audiodelivery.net');
   });

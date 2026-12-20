@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "AudioDN API",
-    "version": "1.6.0",
+    "version": "1.6.1",
     "summary": "Audio delivery infrastructure: upload, transcode, secure delivery, and playback.",
     "description": "AudioDN provides a REST API and embeddable web components for managing and delivering audio at scale.\n\nAuthentication: bearer token via the `Authorization` header. Use a server-side API key for full access; mint scoped client-side keys (Player or Uploader) for browsers and mobile apps. Client-side keys can only create play sessions (Player) or upload sessions (Uploader); every other endpoint needs an API Access key and answers 401 (403 on billing and AI Credit routes) to a client-side key.\n\nAll endpoints are prefixed with `/v1/`.",
     "contact": {
@@ -3676,6 +3676,44 @@
                     "type": "string",
                     "format": "uuid",
                     "description": "With apply_to_existing: only process existing tracks in this collection."
+                  },
+                  "preview_type": {
+                    "type": "string",
+                    "enum": [
+                      "seconds",
+                      "percent"
+                    ],
+                    "default": "seconds"
+                  },
+                  "preview_seconds": {
+                    "type": "number",
+                    "default": 60
+                  },
+                  "preview_min_percent": {
+                    "type": "number",
+                    "default": 0
+                  },
+                  "preview_max_percent": {
+                    "type": "number",
+                    "default": 50
+                  },
+                  "preview_percent": {
+                    "type": "number",
+                    "default": 25
+                  },
+                  "preview_min_seconds": {
+                    "type": "number",
+                    "default": 0
+                  },
+                  "preview_max_seconds": {
+                    "type": "number",
+                    "default": 90
+                  },
+                  "preview_start_percent": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "default": 25
                   }
                 }
               }
