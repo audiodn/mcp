@@ -1252,6 +1252,7 @@ export const OPERATION_TOOL_MAP: Record<string, string | null> = {
   getDelivery: 'adn_get_delivery',
   // 302 redirect with share key in the path — not a useful MCP tool.
   getStreamRedirect: null,
+  renewApiKey: null,
   // Stripe inbound webhook — not an agent tool.
   handleStripeWebhook: null,
   // Pre-org trial bootstrap — OAuth onboarding covers trial; normal upload after.
@@ -1260,6 +1261,8 @@ export const OPERATION_TOOL_MAP: Record<string, string | null> = {
 };
 
 export const OMITTED_OPERATIONS: Record<string, string> = {
+  renewApiKey:
+    'The hosted MCP server renews its own sign-in key on token refresh; agents never call it.',
   getStreamRedirect:
     'Inline share is a 302 with the share key in the path; agents should mint a share key via adn_create_client_key and document the URL, not fetch it.',
   handleStripeWebhook:

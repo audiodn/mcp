@@ -5,7 +5,7 @@
  */
 
 import { normalizeApiKey } from '../../src/api-key.js';
-import { ACCESS_TOKEN_TTL_SEC, SCOPE } from './constants.js';
+import { ACCESS_TOKEN_TTL_SEC, REFRESH_TOKEN_TTL_SEC, SCOPE } from './constants.js';
 import {
   resolveOAuthConfig,
   resourceMatchesConfigured,
@@ -35,6 +35,7 @@ import {
   takeRefresh,
   type OAuthKv,
 } from './store.js';
+import { slideGrant } from './renew.js';
 
 export interface OAuthEnv extends OAuthConfigEnv {
   MCP_OAUTH?: OAuthKv;
@@ -42,6 +43,7 @@ export interface OAuthEnv extends OAuthConfigEnv {
   MCP_GRANT_ENCRYPTION_KEY?: string;
   MCP_INTERNAL_HMAC?: string;
   ACCOUNT_CONSENT_BASE_URL?: string;
+  ADN_API_BASE_URL?: string;
   /** Local MCP_DEV_MODE grant source — never used in production wrangler.toml. */
   ADN_API_KEY?: string;
 }
@@ -116,6 +118,8 @@ async function completeApproval(
     clientId: txn.clientId,
     clientName: txn.clientName,
     apiKeyId: opts.apiKeyId,
+    // The approve function mints the key with a 30-day expiry.
+    keyExpiresAt: Date.now() + REFRESH_TOKEN_TTL_SEC * 1000,
     createdAt: Date.now(),
   });
 
@@ -544,6 +548,9 @@ export async function handleToken(
     if (!record) return oauthError('invalid_grant', 400, 'Invalid refresh token');
     if (record.clientId !== clientId) {
       return oauthError('invalid_grant', 400, 'Client mismatch');
+    }
+    if (!(await slideGrant(env, record.connectionId))) {
+      return oauthError('invalid_grant', 400, 'The connection has ended; sign in again');
     }
     return issueTokens(env, {
       connectionId: record.connectionId,

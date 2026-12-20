@@ -71,6 +71,8 @@ export interface GrantRecord {
   clientId: string;
   clientName: string;
   apiKeyId?: string;
+  /** When the API Access key expires (ms); renewed while the connection is used. */
+  keyExpiresAt?: number;
   createdAt: number;
 }
 
@@ -163,7 +165,7 @@ export async function takeAuthCode(
 }
 
 export async function putGrant(kv: OAuthKv, grant: GrantRecord): Promise<void> {
-  // Grants live until the API key is deleted / refresh expires; use long TTL.
+  // Same lifetime as a refresh token; slideGrant() extends it on every refresh.
   await kv.put(grantKey(grant.connectionId), JSON.stringify(grant), {
     expirationTtl: REFRESH_TOKEN_TTL_SEC,
   });

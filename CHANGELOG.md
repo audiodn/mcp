@@ -26,6 +26,10 @@
   never backfilled.
 - Hosted: the uploader and recorder embed builders work signed out, like the
   player builder.
+- Hosted sign-in: the key minted at sign-in lasts 30 days and is renewed on
+  token refresh (POST /v1/api_key/renew); the stored grant slides with it.
+  Before, active users were cut off after 30 days while the key never
+  expired. A revoked key ends the connection at the next refresh.
 - `adn_search_docs` understands French, Spanish, and German requests (accent
   folding, stopwords, a core-vocabulary map to English) and ranks with idf.
 - `npm run qa:hosted [url]` drives a deployed server over JSON-RPC in four

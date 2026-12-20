@@ -38,7 +38,9 @@ Point a remote-capable MCP client at `https://mcp.audiodelivery.net/mcp` with
 **no** Authorization header. The client runs the MCP OAuth flow: you sign in at
 `account.audiodelivery.net`, pick an organization, and Allow. That mints
 a revocable API Access key (visible under Settings → API Keys as `MCP · …`).
-Delete that key to disconnect.
+The key lasts 30 days and is renewed while the connection is in use, so a
+connection left unused for 30 days expires on its own (sign in again to
+reconnect). Delete the key to disconnect at once.
 
 Hosted MCP does not accept a pasted API Access key. Use OAuth on the hosted
 URL, or local stdio with `ADN_API_KEY` below.

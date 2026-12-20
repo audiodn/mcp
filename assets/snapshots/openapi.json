@@ -5585,6 +5585,51 @@
           }
         }
       }
+    },
+    "/v1/api_key/renew": {
+      "post": {
+        "tags": [
+          "API Keys"
+        ],
+        "operationId": "renewApiKey",
+        "summary": "Renew an MCP sign-in key",
+        "description": "Extends the calling key's expiry to 30 days from now. Only for API Access keys created by MCP sign-in (OAuth); the hosted MCP server calls it while a connection is in use, so a connection that stops being used leaves no valid key. Other keys get 400. Revoke an MCP key by deleting it (DELETE /v1/api_key/{api_key_id} or the dashboard).",
+        "responses": {
+          "200": {
+            "description": "Renewed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/OkEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "api_key_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "expires_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
     }
   }
 }

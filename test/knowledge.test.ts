@@ -17,7 +17,7 @@ describe('DocStore (offline)', () => {
 
   it('lists all canonical operations with operationIds', () => {
     const ops = store.listOperations();
-    expect(ops.length).toBe(65);
+    expect(ops.length).toBe(66);
     expect(ops.every((o) => o.operationId && o.method && o.path)).toBe(true);
     expect(ops.some((o) => o.path === '/v1/stream/{track_id}/{api_key}')).toBe(true);
     expect(ops.some((o) => o.path === '/v1/output_preset')).toBe(true);
