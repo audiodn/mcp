@@ -2,9 +2,9 @@
   "openapi": "3.1.0",
   "info": {
     "title": "AudioDN API",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "summary": "Audio delivery infrastructure: upload, transcode, secure delivery, and playback.",
-    "description": "AudioDN provides a REST API and embeddable web components for managing and delivering audio at scale.\n\nAuthentication: bearer token via the `Authorization` header. Use a server-side API key for full access; mint scoped client-side keys (Player or Uploader) for browsers and mobile apps.\n\nAll endpoints are prefixed with `/v1/`.",
+    "description": "AudioDN provides a REST API and embeddable web components for managing and delivering audio at scale.\n\nAuthentication: bearer token via the `Authorization` header. Use a server-side API key for full access; mint scoped client-side keys (Player or Uploader) for browsers and mobile apps. Client-side keys can only create play sessions (Player) or upload sessions (Uploader); every other endpoint needs an API Access key and answers 401 (403 on billing and AI Credit routes) to a client-side key.\n\nAll endpoints are prefixed with `/v1/`.",
     "contact": {
       "name": "Audio Delivery Network",
       "email": "support@audiodelivery.net",
@@ -790,17 +790,29 @@
                     "format": "uuid",
                     "description": "Limit the key to a specific creator"
                   },
+                  "output_indexes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Output preset indexes the key may use (e.g. [\"preview\"] for a preview-only player key). Required (exactly one) for share keys; optional for player keys. Legacy alias: variants."
+                  },
                   "variants": {
                     "type": "array",
                     "items": {
                       "type": "string"
                     },
-                    "description": "Allowed variants. Required (exactly one) for share keys; optional for player keys"
+                    "description": "Legacy alias for output_indexes. Wins when both are present."
                   },
                   "expires_at": {
                     "type": "string",
                     "format": "date-time",
                     "description": "Optional expiration for all types; ignored for share keys"
+                  },
+                  "is_downloadable": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Player keys only. Lets play sessions created with this key offer downloads (the session request must also ask for them). Ignored for other key types."
                   }
                 }
               }
@@ -1959,6 +1971,102 @@
       }
     },
     "/v1/track": {
+      "get": {
+        "tags": [
+          "Tracks"
+        ],
+        "operationId": "listTracks",
+        "summary": "List or search tracks across the organization",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional name search (player_title, file_name, organization_index)."
+          },
+          {
+            "name": "collection_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional. Only tracks in this collection."
+          },
+          {
+            "name": "creator_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional. Only tracks by this creator."
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tracks list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/OkEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "integer"
+                        },
+                        "tracks": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Track"
+                          }
+                        },
+                        "exact": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Track"
+                          },
+                          "description": "Search mode: exact name matches."
+                        },
+                        "partial": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Track"
+                          },
+                          "description": "Search mode: partial name matches."
+                        },
+                        "has_more": {
+                          "type": "boolean",
+                          "description": "Search mode: more matches exist than were returned."
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "description": "Lists tracks across every collection, newest first, without needing a collection id. With `q`, searches player_title, file_name, and organization_index and returns exact matches before partial ones (at most 20 results; `has_more` when there are more). Optional `collection_id` and `creator_id` narrow the result. Requires an API Access key."
+      },
       "post": {
         "tags": [
           "Tracks"
@@ -3497,7 +3605,7 @@
         ],
         "operationId": "createOutputPreset",
         "summary": "Create organization output preset",
-        "description": "Create an org-level output preset (track_id null). Free-form creates are limited to transcode and preview.",
+        "description": "Create an org-level output preset (track_id null). Free-form creates are limited to transcode and preview. By default the preset applies to new uploads only; set apply_to_existing to process the existing library too.",
         "security": [
           {
             "bearerAuth": []
@@ -3558,6 +3666,16 @@
                   },
                   "is_strip_cover": {
                     "type": "boolean"
+                  },
+                  "apply_to_existing": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Also process tracks that already exist (their originals), not only new uploads. Existing tracks move to processing until the new output is ready. Tracks whose original was deleted are skipped and counted in applied_to_existing.skipped_without_original."
+                  },
+                  "collection_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "With apply_to_existing: only process existing tracks in this collection."
                   }
                 }
               }
@@ -3734,7 +3852,7 @@
         ],
         "operationId": "addTrackOutput",
         "summary": "Generate a track-scoped output",
-        "description": "Creates a track-scoped output preset and queues processing. Returns the preset id (not a file id); the generated output appears after processing completes. Accepts output_type_id (or legacy variant_type_id). Legacy alias: POST /v1/track/{track_id}/variant.",
+        "description": "Creates a track-scoped output preset and queues processing. Returns the preset id (not a file id); the generated output appears after processing completes. Accepts output_type_id (or legacy variant_type_id). Legacy alias: POST /v1/track/{track_id}/variant. `transcribe` creates a WebVTT captions output (`{index}.vtt`) and fills the track's `transcription` and `transcription_language` fields when it finishes. It spends AI Credits and returns 402 when the balance is too low.",
         "parameters": [
           {
             "name": "track_id",
@@ -3752,15 +3870,14 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "index"
-                ],
+                "required": [],
                 "properties": {
                   "output_type_id": {
                     "type": "string",
                     "enum": [
                       "transcode",
-                      "preview"
+                      "preview",
+                      "transcribe"
                     ],
                     "description": "Canonical type field. Legacy clients may send variant_type_id instead."
                   },
@@ -3768,7 +3885,8 @@
                     "type": "string",
                     "enum": [
                       "transcode",
-                      "preview"
+                      "preview",
+                      "transcribe"
                     ],
                     "description": "Legacy alias for output_type_id. Wins when both are present."
                   },
@@ -3776,7 +3894,7 @@
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 64,
-                    "description": "Delivery name; unique across organization and track presets"
+                    "description": "Delivery name; unique across organization and track presets. Required except for transcribe, which defaults to \"transcript\"."
                   },
                   "is_required": {
                     "type": "boolean"
@@ -3849,6 +3967,16 @@
                     "minimum": 0,
                     "maximum": 100,
                     "default": 25
+                  },
+                  "language": {
+                    "type": "string",
+                    "description": "transcribe only. BCP-47 language to pin (e.g. en, fr, es, de, pt-BR). Empty or \"auto\" auto-detects.",
+                    "default": ""
+                  },
+                  "diarize": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "transcribe only. Label speakers in the transcript."
                   }
                 }
               }
@@ -4150,6 +4278,20 @@
                                 "type": "string",
                                 "description": "Human label: date, collection title, or creator organization_index."
                               },
+                              "id": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "Same identifier as key. Null when uncategorized."
+                              },
+                              "name": {
+                                "type": "string",
+                                "description": "Display name: collection title, creator name (metadata name, otherwise organization_index), or the date."
+                              },
+                              "organization_index": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "Present on creator groups. The creator's external identifier."
+                              },
                               "count": {
                                 "type": "integer"
                               }
@@ -4267,7 +4409,27 @@
                                 "nullable": true
                               },
                               "label": {
-                                "type": "string"
+                                "type": "string",
+                                "description": "Human label: date, track title, or collection title."
+                              },
+                              "id": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "Same identifier as key. Date, track id, or collection id. Null when uncategorized."
+                              },
+                              "name": {
+                                "type": "string",
+                                "description": "Display name: date, track title, or collection title."
+                              },
+                              "collection_id": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "Present on track groups. The track's collection id."
+                              },
+                              "collection_name": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "Present on track groups. The track's collection title."
                               },
                               "count": {
                                 "type": "integer"
@@ -4414,6 +4576,30 @@
                               "label": {
                                 "type": "string",
                                 "description": "Human label: date, collection title, track title, or creator organization_index."
+                              },
+                              "id": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "Same identifier as key. Null when uncategorized."
+                              },
+                              "name": {
+                                "type": "string",
+                                "description": "Display name: collection title, track title, creator name (metadata name, otherwise organization_index), or the date."
+                              },
+                              "collection_id": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "Present on track groups. The track's collection id."
+                              },
+                              "collection_name": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "Present on track groups. The track's collection title."
+                              },
+                              "organization_index": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "Present on creator groups. The creator's external identifier."
                               },
                               "count": {
                                 "type": "integer"
@@ -4595,6 +4781,30 @@
                               "label": {
                                 "type": "string",
                                 "description": "Human label: output index, date, collection title, track title, or creator organization_index."
+                              },
+                              "id": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "Same identifier as key. Output index, date, collection id, track id, or creator id. Null when uncategorized."
+                              },
+                              "name": {
+                                "type": "string",
+                                "description": "Display name: output index, date, collection title, track title, or creator name (metadata name, otherwise organization_index)."
+                              },
+                              "collection_id": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "Present on track groups. The track's collection id."
+                              },
+                              "collection_name": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "Present on track groups. The track's collection title."
+                              },
+                              "organization_index": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "Present on creator groups. The creator's external identifier."
                               },
                               "requests": {
                                 "type": "integer"

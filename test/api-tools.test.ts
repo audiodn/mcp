@@ -223,7 +223,7 @@ describe('api tool handlers (mocked fetch)', () => {
     expect(result.outputs[0].state).toBe('pending');
   });
 
-  it('validates share keys require exactly one variant', () => {
+  it('validates share keys require exactly one output index', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     const { byName } = toolsByName();
@@ -234,7 +234,7 @@ describe('api tool handlers (mocked fetch)', () => {
         api_key_type_id: 'share',
         variants: ['hq', 'lq'],
       }),
-    ).toThrow(/exactly one variant/);
+    ).toThrow(/exactly one output index/);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

@@ -255,18 +255,25 @@ describe('findResource', () => {
     expect(result.candidates).toHaveLength(2);
   });
 
-  it('searches the default collection when finding tracks without collection_id', async () => {
-    const listTracks = vi.fn().mockResolvedValue({
+  it('searches the whole organization when finding tracks without collection_id', async () => {
+    const listOrgTracks = vi.fn().mockResolvedValue({
       exact: [{ id: 't1', title: 'Theme', collection_id: 'lib' }],
       partial: [],
     });
-    const client = mockClient({ listTracks });
+    const listTracks = vi.fn();
+    const client = mockClient({ listOrgTracks, listTracks });
     const result = await findResource(client, { type: 'track', name: 'Theme' });
-    expect(listTracks).toHaveBeenCalledWith('default', {
-      q: 'Theme',
-      limit: 20,
-    });
+    expect(listOrgTracks).toHaveBeenCalledWith({ q: 'Theme', limit: 20 });
+    expect(listTracks).not.toHaveBeenCalled();
     expect(result.status).toBe('success');
     expect(result.code).toBe('EXACT_MATCH');
+    expect(result.resource_ids).toMatchObject({ track_id: 't1', collection_id: 'lib' });
+  });
+
+  it('narrows to one collection when collection_id is given', async () => {
+    const listTracks = vi.fn().mockResolvedValue({ exact: [], partial: [] });
+    const client = mockClient({ listTracks, listOrgTracks: vi.fn() });
+    await findResource(client, { type: 'track', name: 'Theme', collection_id: 'default' });
+    expect(listTracks).toHaveBeenCalledWith('default', { q: 'Theme', limit: 20 });
   });
 });

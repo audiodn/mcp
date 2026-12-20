@@ -1,4 +1,4 @@
-Terminology: AudioDN uses "output presets" (reusable configs) and "outputs" (per-track results). Legacy API paths /v1/variant and JSON field "variants" remain supported.
+Terminology: AudioDN uses "output presets" (reusable configs) and "outputs" (per-track results). Legacy names still work: /v1/variant routes and the request field "variants" (canonical: /v1/output_preset and "output_indexes"); some responses still return "variants".
 
 # AudioDN — Full LLM-readable site dump
 
@@ -50,13 +50,13 @@ Detailed guides:
 - **Organization** — a client account on AudioDN. Configures default branding, webhooks, billing.
 - **Collection** — a logical container for tracks (folder, album, podcast feed, course module).
 - **Track** — an individual audio file with metadata, status (`processing` → `ready` / `incomplete` / `error`), and outputs.
-- **Output Preset** — a reusable recipe defining an output to generate from every upload (e.g. HQ streaming, LQ streaming, preview clip, waveform, Transcribe). Canonical routes use `/v1/output_preset`; legacy `/v1/variant` aliases remain. Play-session JSON still uses wire field `variants` for delivery indexes.
+- **Output Preset** — a reusable recipe defining an output to generate from every upload (e.g. HQ streaming, LQ streaming, preview clip, waveform, Transcribe). Canonical routes use `/v1/output_preset`; legacy `/v1/variant` aliases remain. Play-session requests take `output_indexes` (legacy alias `variants`); responses still return signed URLs under `variants`.
 - **Output** — the actual file produced by applying an Output Preset to a track (audio, preview, waveform, captions). Previously called a track file; webhook event names remain `track_file.created` / `track_file.failed`.
 - **Upload Session** — short-lived token for uploading one or more tracks to a collection.
-- **Play Session** — short-lived token granting access to specific tracks and variants. Configurable TTL, scopable to a single end-user identifier.
+- **Play Session** — short-lived token granting access to specific tracks and output indexes. Configurable TTL, scopable to a single end-user identifier.
 - **Signed URL** — time-gated playback URL minted by a play session.
 - **Client-Side API Key** — scoped key for embedding in web/mobile (Player role: read playback; Uploader role: write to one collection).
-- **Inline Share Key** — public no-auth URL key that redirects to a single track variant. Key is in the URL path; each request mints a fresh signed CDN URL. See https://audiodelivery.net/docs/api/share.
+- **Inline Share Key** — public no-auth URL key that redirects to a single track output. Key is in the URL path; each request mints a fresh signed CDN URL. See https://audiodelivery.net/docs/api/share.
 - **API Access Key** — full-access key for server-to-server calls. Server-only.
 - **Creator** — a sub-account under a client (artist, podcaster, contributor) used for usage tracking, access control, and analytics.
 
@@ -138,13 +138,13 @@ All endpoints are prefixed with `/v1/`. Complete schemas at https://audiodeliver
 ### Play sessions
 - `POST /v1/play_session/{scope}` — create play session; scope is `collection` or `track` (`playlist` is reserved but not yet supported — the API currently returns 400)
 - `GET /v1/play_session/{play_session_id}` — get play session
-- `GET /v1/play/{play_session_id}/{play_track_id}` — get a specific track in a play session, including signed variant URLs (no Bearer required; the session ID authorizes it)
-- `GET /v1/play/{play_session_id}/{play_track_id}/{variant_index}/download` — redirect to a signed download URL for one variant (no Bearer required; only when the play session is downloadable)
+- `GET /v1/play/{play_session_id}/{play_track_id}` — get a specific track in a play session, including signed output URLs (no Bearer required; the session ID authorizes it)
+- `GET /v1/play/{play_session_id}/{play_track_id}/{variant_index}/download` — redirect to a signed download URL for one output (no Bearer required; only when the play session is downloadable)
 
-### Variants
-- `GET /v1/variant` — list variants (limit, offset)
-- `GET /v1/variant/{variant_id}` — get variant
-- `POST /v1/track/{track_id}/variant` — add a track-specific variant to an already-processed track and queue processing. Types: `transcode`, `preview`. Codec settings optional (default `aac`/128 kbps); lossy codecs only (`aac`, `mp3`, `ogg`, `opus`). Requires a unique `index`. Bumps the track to `processing`, then back to `ready`.
+### Output presets
+- `GET /v1/output_preset` — list output presets (limit, offset). Legacy alias: `GET /v1/variant`
+- `GET /v1/output_preset/{output_preset_id}` — get an output preset. Legacy alias: `GET /v1/variant/{variant_id}`
+- `POST /v1/track/{track_id}/output` — add a track-specific output to an already-processed track and queue processing (legacy alias: `POST /v1/track/{track_id}/variant`). Body uses `output_type_id` (legacy `variant_type_id`). Types: `transcode`, `preview`. Codec settings optional (default `aac`/128 kbps); lossy codecs only (`aac`, `mp3`, `ogg`, `opus`). Requires a unique `index`. Bumps the track to `processing`, then back to `ready`.
 
 ### Track upload lifecycle
 
@@ -165,7 +165,7 @@ When a file is uploaded to AudioDN, it moves through these stages:
 The Track Processing webhook fires only on events of note — a terminal status, or when `track.files_completed_at` is set once all output presets (including optional/after-the-fact) have been attempted. Transitional statuses (`processing`, `fallback`, `fallback_processing`) and the initial `initialized` state are not delivered; use the Output webhook for per-output progress. Configure URLs in the dashboard or via `PUT /v1/organization/{organization_id}/webhooks` (full API Access key); stored as `organization.webhook_url`. Test with `POST /v1/organization/{organization_id}/webhooks/test`.
 
 - **Transport**: HTTP `POST`, `Content-Type: application/json`, header `X-ADN-Event: track.status_changed`.
-- **Delivery**: fire-and-forget / at-least-once; ordering not guaranteed; currently unsigned. Make handlers idempotent and key on `track_id` + `status`. A track with optional variants may deliver twice: an early `ready`, then a files-complete event.
+- **Delivery**: fire-and-forget / at-least-once; ordering not guaranteed; currently unsigned. Make handlers idempotent and key on `track_id` + `status`. A track with optional outputs may deliver twice: an early `ready`, then a files-complete event.
 - **Statuses delivered**: terminal only — `ready`, `incomplete`, `error`, `init_error` (plus a delivery when `files_completed_at` changes). Transitional statuses (`initialized`, `processing`, `fallback`, `fallback_processing`) are not delivered.
 - **Payload shape**:
 
@@ -227,7 +227,7 @@ Common HTTP status codes: 200 (success), 400 (bad request), 401 (unauthorized), 
 
 Install from npm: `npm install @audiodn/components`. Import the component you need (e.g. `import '@audiodn/components/player'`), or load it from a CDN with `<script type="module" src="https://unpkg.com/@audiodn/components@latest/dist/player.js"></script>`.
 
-Custom element tag names: `<audiodn-player>`, `<audiodn-uploader>`, `<audiodn-recorder>`, `<audiodn-waveform>`. HTML attribute names use hyphens (e.g. `api-key`, `collection-id`, `play-session-id`) while the JSON API uses underscores (e.g. `collection_id`, `play_session_id`). On the player, `variant` is layout (`default`/`inline`); delivery indexes use `variants` (wire field shared with play sessions).
+Custom element tag names: `<audiodn-player>`, `<audiodn-uploader>`, `<audiodn-recorder>`, `<audiodn-waveform>`. HTML attribute names use hyphens (e.g. `api-key`, `collection-id`, `play-session-id`) while the JSON API uses underscores (e.g. `collection_id`, `play_session_id`). On the player, `variant` is layout (`default`/`inline`); output indexes use `outputs` (`variants` and `output-indexes` are deprecated aliases).
 
 ### Player
 ```html
@@ -238,7 +238,7 @@ Custom element tag names: `<audiodn-player>`, `<audiodn-uploader>`, `<audiodn-re
   api-key="YOUR_PLAYER_KEY"
   scope="collection"
   id="COLLECTION_ID"
-  variants="hq,lq"
+  outputs="hq,lq"
   size="large"
 ></audiodn-player>
 ```
@@ -264,7 +264,7 @@ Integration overviews: https://audiodelivery.net/docs/integration/web-components
 3. Mint an upload session: `POST /v1/upload_session` with `{ "collection_id": "..." }`. Response includes `upload_session_id`. Optionally include a nested `track` object to also receive `track_id` and `track_upload.upload_url` on that response (you can still add more tracks later).
 4. Create a track within the session (skip if you already used the nested `track` on step 3, or use this for additional files): `POST /v1/upload/{upload_session_id}/track` with `{ "file_name": "..." }` (no Bearer needed; the session ID authorizes it). Response includes `track_id` and `track_upload.upload_url`. Upload the audio bytes (PUT) to that signed URL. Repeat this step once per additional file.
 5. Wait for processing: poll `GET /v1/track/{track_id}` until `track.track_status_id` is terminal (`ready`, `incomplete`, `error`, or `init_error`), or use webhooks. `ready` is playback-ready; optional outputs may still run until `files_completed_at`. Per-output state: `GET /v1/track/{track_id}/processing`.
-6. Mint a play session: `POST /v1/play_session/track` with `{ "track_id": "...", "variants": ["hq", "lq"] }` (wire field `variants` = delivery indexes). Response includes signed playback URLs in `first_track.variants[].url`.
+6. Mint a play session: `POST /v1/play_session/track` with `{ "track_id": "...", "output_indexes": ["hq", "lq"] }` (legacy alias: `variants`). Response includes signed playback URLs in `first_track.variants[].url` (legacy response field name).
 
 ## 10. Pricing
 
@@ -279,7 +279,7 @@ Standard audio processing is included on every plan (transcoding, previews, wave
 - Transcription: $0.025 USD per minute ($1.50/hour). Uses AI Credits.
 - Included monthly AI Credits do not roll over. Purchased top-up credits carry forward (top-up purchase coming soon).
 - Free trial (Creator/Business): one-time 30-minute transcription allowance (~$0.75), not the full paid monthly credit allotment.
-- Customer-facing term: Output Preset. API JSON/paths may still use `variant` / `variants`.
+- Customer-facing term: Output Preset. Some legacy API paths and response fields still use `variant` / `variants`.
 
 Creator and Business plans include a 30-day free trial.
 

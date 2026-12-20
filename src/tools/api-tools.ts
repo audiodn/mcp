@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { createWorkflowTools } from './workflows.js';
 import { organizationIdFromApiKey } from '../api-key.js';
 import type { AdnClient } from '../client.js';
 import { findResource } from './find.js';
@@ -57,9 +58,19 @@ const getOutputPresetSchema = z.object({
 
 const createTrackOutputSchema = z.object({
   track_id: z.string().uuid(),
-  output_type_id: z.enum(['transcode', 'preview']).optional(),
-  variant_type_id: z.enum(['transcode', 'preview']).optional(),
-  index: z.string().min(2).max(64),
+  output_type_id: z.enum(['transcode', 'preview', 'transcribe']).optional(),
+  variant_type_id: z.enum(['transcode', 'preview', 'transcribe']).optional(),
+  index: z
+    .string()
+    .min(2)
+    .max(64)
+    .optional()
+    .describe('Delivery name. Required for transcode/preview; transcribe defaults to "transcript".'),
+  language: z
+    .string()
+    .optional()
+    .describe('transcribe only: BCP-47 language to pin (en, fr, es, de, pt-BR, ja, …). Omit or "auto" to auto-detect.'),
+  diarize: z.boolean().optional().describe('transcribe only: label speakers.'),
   is_required: z.boolean().optional(),
   notes: z.string().optional(),
   codec: z.enum(['aac', 'mp3', 'ogg', 'opus']).optional(),
@@ -315,14 +326,22 @@ export function createApiTools(
     {
       name: 'adn_create_client_key',
       description:
-        'Mint a scoped Client-Side key (player, uploader, or share) via POST /v1/api_key. Requires an API Access key. The full key is returned once — do not commit or log it. Share keys require exactly one variant and ignore expires_at. Cannot create API Access ("api") or URL Signing ("signing") keys (both dashboard-only). The player key is the client-safe credential to ship in a mobile/native app (creates play sessions only; see the native-playback guide). track_id requires collection_id.',
+        'Mint a scoped Client-Side key (player, uploader, or share) via POST /v1/api_key. Requires an API Access key. The full key is returned once — do not commit or log it. Limit what a player key can play with output_indexes (e.g. ["preview"] for a public preview-only page; then even someone who copies the key from the page cannot get the full version). is_downloadable (player keys only) lets the player offer downloads. Share keys require exactly one output index and ignore expires_at. Cannot create API Access ("api") or URL Signing ("signing") keys (dashboard-only). The player key is also the client-safe credential for mobile/native apps (creates play sessions only; see the native-playback guide). track_id requires collection_id.',
       inputSchema: z.object({
         title: z.string().min(2),
         api_key_type_id: z.enum(['player', 'uploader', 'share']),
         collection_id: z.string().uuid().optional(),
         track_id: z.string().uuid().optional(),
         creator_id: z.string().uuid().optional(),
-        variants: z.array(z.string().min(1)).optional(),
+        output_indexes: z
+          .array(z.string().min(1))
+          .optional()
+          .describe('Output preset indexes this key may play (player) or share (share: exactly one).'),
+        variants: z.array(z.string().min(1)).optional().describe('Deprecated alias for output_indexes.'),
+        is_downloadable: z
+          .boolean()
+          .optional()
+          .describe('Player keys only: allow downloads in play sessions made with this key.'),
         expires_at: z.string().optional(),
       }),
       annotations: { ...WRITE, title: 'Create client-side API key' },
@@ -332,14 +351,23 @@ export function createApiTools(
             'adn_create_client_key: track_id requires collection_id.',
           );
         }
+        const { variants, output_indexes, is_downloadable, ...rest } = args;
+        const outputs = output_indexes ?? variants;
         if (args.api_key_type_id === 'share') {
-          if (!args.variants || args.variants.length !== 1) {
+          if (!outputs || outputs.length !== 1) {
             throw new Error(
-              'adn_create_client_key: share keys require exactly one variant (e.g. ["hq"]).',
+              'adn_create_client_key: share keys require exactly one output index (e.g. ["hq"]).',
             );
           }
         }
-        return client.createApiKey(args);
+        if (is_downloadable && args.api_key_type_id !== 'player') {
+          throw new Error('adn_create_client_key: is_downloadable applies to player keys only.');
+        }
+        return client.createApiKey({
+          ...rest,
+          ...(outputs ? { output_indexes: outputs } : {}),
+          ...(is_downloadable ? { is_downloadable: true } : {}),
+        });
       },
     },
     {
@@ -570,22 +598,30 @@ export function createApiTools(
     {
       name: 'adn_list_tracks',
       description:
-        'List tracks in a collection. When collection_id is omitted, the organization default collection is used (API sentinel "default"). Optional q filters by player_title/file_name. Prefer adn_find_resource for name resolution.',
+        'List tracks, newest first. Without collection_id it covers the whole organization (GET /v1/track); pass a collection uuid, or "default" for the organization default collection, to list one collection. Optional creator_id narrows to one creator. Optional q searches player_title, file_name, and organization_index (exact matches first). For "find the track called X", prefer adn_find_resource.',
       inputSchema: z.object({
         collection_id: z
           .union([z.string().uuid(), z.literal('default')])
           .optional(),
+        creator_id: z.string().uuid().optional(),
         limit: limitSchema,
         offset: z.number().int().min(0).optional(),
         q: z.string().optional(),
       }),
       annotations: { ...READ_ONLY, title: 'List tracks' },
       handler: (args: any) =>
-        client.listTracks(args.collection_id || 'default', {
-          limit: args.limit,
-          offset: args.offset,
-          q: args.q,
-        }),
+        args.collection_id
+          ? client.listTracks(args.collection_id, {
+              limit: args.limit,
+              offset: args.offset,
+              q: args.q,
+            })
+          : client.listOrgTracks({
+              q: args.q,
+              creator_id: args.creator_id,
+              limit: args.limit,
+              offset: args.offset,
+            }),
     },
     {
       name: 'adn_get_track',
@@ -741,18 +777,26 @@ export function createApiTools(
     {
       name: 'adn_create_play_session',
       description:
-        'Mint a play session. Scope is "collection" or "track", and exactly one of collection_id / track_id must be provided (unless the API key is already scoped to that resource). The variants body field is required: a non-empty list of output indexes from adn_list_output_presets (e.g. hq, lq). Returns play_session_id, tracks, and first_track with signed output URLs under the historical variants key — this is how a native/mobile client (or server) obtains signed delivery URLs (first_track.variants[].url); a Client-Side Player key on the device can call it directly (see the native-playback guide). Pass the play_session_id to the ADN Player; use the signed URLs only with a custom player. Playlist scope is not supported.',
+        'Mint a play session. Scope is "collection" or "track", and exactly one of collection_id / track_id must be provided (unless the API key is already scoped to that resource). output_indexes is required: a non-empty list of output preset indexes from adn_list_output_presets (e.g. ["hq","lq"], or ["hq"] for the full version after a purchase). Sessions expire (expires_in, 60s–24h). Returns play_session_id, tracks, and first_track with signed output URLs under the historical variants key — this is how a native/mobile client (or server) obtains signed delivery URLs (first_track.variants[].url); a Client-Side Player key on the device can call it directly (see the native-playback guide). Pass the play_session_id to the ADN Player; use the signed URLs only with a custom player. Playlist scope is not supported.',
       inputSchema: z.object({
         scope: z.enum(['collection', 'track']),
         collection_id: z.string().uuid().optional(),
         track_id: z.string().uuid().optional(),
-        variants: z.array(z.string().min(1)).min(1),
+        output_indexes: z.array(z.string().min(1)).min(1).optional(),
+        variants: z.array(z.string().min(1)).min(1).optional().describe('Deprecated alias for output_indexes.'),
         is_downloadable: z.boolean().optional(),
         expires_in: expiresIn,
       }),
       annotations: { ...WRITE, title: 'Create play session' },
       handler: (args: any) => {
-        const { scope, ...body } = args;
+        const { scope, variants, output_indexes, ...rest } = args;
+        const outputs = output_indexes ?? variants;
+        if (!outputs || outputs.length === 0) {
+          throw new Error(
+            'adn_create_play_session: output_indexes is required (e.g. ["hq"]); list presets with adn_list_output_presets.',
+          );
+        }
+        const body = { ...rest, output_indexes: outputs };
         if (scope === 'collection' && body.track_id) {
           throw new Error(
             'adn_create_play_session: do not pass track_id when scope is "collection".',
@@ -838,7 +882,7 @@ export function createApiTools(
     {
       name: 'adn_create_track_output',
       description:
-        'Append a track-specific transcode or preview output to an already-processed track and queue processing (POST /v1/track/:track_id/output). Prefer output_type_id "transcode" or "preview" (variant_type_id is accepted as a legacy alias). Call adn_list_output_presets first so the new index does not collide. The track returns to processing until the new file is ready.',
+        'Append a track-specific output to an already-processed track and queue processing (POST /v1/track/:track_id/output): output_type_id "transcode" (another format/bitrate), "preview" (a short clip), or "transcribe" (captions + transcript text; spends AI Credits — prefer adn_transcribe_track). Call adn_list_output_presets first so the new index does not collide with an org preset. The track returns to processing until the new output is ready.',
       inputSchema: createTrackOutputSchema,
       annotations: { ...WRITE, title: 'Create track output' },
       handler: createTrackOutput,
@@ -853,7 +897,7 @@ export function createApiTools(
     {
       name: 'adn_create_output_preset',
       description:
-        'Create an organization-level output preset (POST /v1/output_preset). Free-form creates are limited to output_type_id transcode or preview (same as track outputs). For waveform/levels/transcribe packs, use adn_apply_output_preset_category.',
+        'Create an organization-level output preset (POST /v1/output_preset): output_type_id "transcode" (a format/bitrate, e.g. index "hq" opus 128) or "preview" (a short clip, e.g. index "preview", preview_seconds 30). By default it applies to NEW uploads only; set apply_to_existing=true to also process the existing library (optionally only collection_id) — confirm with the user first on large libraries. For waveform/levels/transcription packs, use adn_apply_output_preset_category.',
       inputSchema: z.object({
         output_type_id: z.enum(['transcode', 'preview']).optional(),
         variant_type_id: z.enum(['transcode', 'preview']).optional(),
@@ -873,6 +917,15 @@ export function createApiTools(
         preview_min_seconds: z.number().optional(),
         preview_max_seconds: z.number().optional(),
         preview_start_percent: z.number().min(0).max(100).optional(),
+        apply_to_existing: z
+          .boolean()
+          .optional()
+          .describe('Also process tracks that already exist (default false: new uploads only).'),
+        collection_id: z
+          .string()
+          .uuid()
+          .optional()
+          .describe('With apply_to_existing: only this collection\'s existing tracks.'),
       }),
       annotations: { ...WRITE, title: 'Create org output preset' },
       handler: (args: any) => {
@@ -1047,7 +1100,7 @@ export function createApiTools(
     {
       name: 'adn_find_resource',
       description:
-        'Resolve a collection, creator, or track by name. Returns an exact match id, needs_input with candidates when ambiguous, or needs_input when nothing matches. Never creates resources and never silently picks among duplicates. When type is track and collection_id is omitted, the organization default collection is searched.',
+        'Resolve a collection, creator, or track by name ("the track called Sunrise"). Returns an exact match id, needs_input with candidates when ambiguous, or needs_input when nothing matches. Never creates resources and never silently picks among duplicates. Tracks are searched across the whole organization unless collection_id is given ("default" = the organization default collection).',
       inputSchema: z.object({
         type: z.enum(['collection', 'creator', 'track']),
         name: z.string().min(1),
@@ -1086,6 +1139,7 @@ export function createApiTools(
       annotations: { ...READ_ONLY, title: 'Wait for processing' },
       handler: (args: any) => waitForProcessing(client, args),
     },
+    ...createWorkflowTools(client),
   ];
 
   function listOutputPresets(args: any) {
@@ -1105,6 +1159,12 @@ export function createApiTools(
     const typeId = variant_type_id ?? output_type_id;
     if (!typeId) {
       throw new Error('Provide output_type_id (or legacy variant_type_id).');
+    }
+    if (typeId !== 'transcribe' && !rest.index) {
+      throw new Error('index is required for transcode and preview outputs (e.g. "preview" or "hq_mp3").');
+    }
+    if (typeId !== 'transcribe' && (rest.language !== undefined || rest.diarize !== undefined)) {
+      throw new Error('language and diarize apply only to output_type_id "transcribe".');
     }
     // Prefer wire field the API still accepts on both canonical and legacy paths.
     return client.createTrackVariant(track_id, {
@@ -1139,6 +1199,7 @@ export const OPERATION_TOOL_MAP: Record<string, string | null> = {
   updateCollection: 'adn_update_collection',
   deleteCollection: 'adn_delete_collection',
   listCollectionTracks: 'adn_list_tracks',
+  listTracks: 'adn_list_tracks',
   createCollectionCover: 'adn_create_collection_cover',
   getCollectionCoverStatus: 'adn_get_cover_status',
   createTrack: 'adn_create_track',

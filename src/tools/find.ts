@@ -38,12 +38,11 @@ export async function findResource(
     partial = res.partial || [];
     has_more = Boolean(res.has_more);
   } else {
-    // Omitted collection_id uses the org default collection ("default" sentinel).
-    const collectionId = args.collection_id || 'default';
-    const res: any = await client.listTracks(collectionId, {
-      q: name,
-      limit: 20,
-    });
+    // Omitted collection_id searches the whole organization; "default" or a
+    // uuid narrows to one collection.
+    const res: any = args.collection_id
+      ? await client.listTracks(args.collection_id, { q: name, limit: 20 })
+      : await client.listOrgTracks({ q: name, limit: 20 });
     exact = res.exact || [];
     partial = res.partial || [];
     has_more = Boolean(res.has_more);

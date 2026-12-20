@@ -269,6 +269,24 @@ export class AdnClient {
     );
   }
 
+  /** Org-wide track list or name search (GET /v1/track); no collection needed. */
+  listOrgTracks(params?: {
+    q?: string;
+    collection_id?: string;
+    creator_id?: string;
+    limit?: number;
+    offset?: number;
+  }) {
+    const { collection_id, creator_id, ...rest } = params ?? {};
+    const base = listQuery(rest);
+    const extra = new URLSearchParams();
+    if (collection_id) extra.set('collection_id', collection_id);
+    if (creator_id) extra.set('creator_id', creator_id);
+    const tail = extra.toString();
+    const qs = base ? (tail ? `${base}&${tail}` : base) : tail ? `?${tail}` : '';
+    return this.request('GET', `/v1/track${qs}`);
+  }
+
   getTrack(trackId: string) {
     return this.request('GET', `/v1/track/${trackId}`);
   }

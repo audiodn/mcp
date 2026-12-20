@@ -100,7 +100,7 @@ describe('server registry', () => {
     expect(instructions).toMatch(/confirm with the user/);
   });
 
-  it('annotates tools (read-only vs write) and requires play-session variants', async () => {
+  it('annotates tools (read-only vs write) and requires play-session output indexes', async () => {
     harness = await connect();
     const { tools } = await harness.client.listTools();
     const getTrack = tools.find((t) => t.name === 'adn_get_track');
@@ -110,11 +110,13 @@ describe('server registry', () => {
     const scopeEnum = (playSession?.inputSchema as any)?.properties?.scope?.enum;
     expect(scopeEnum).toEqual(['collection', 'track']);
     expect((playSession?.inputSchema as any)?.properties?.playlist_id).toBeUndefined();
+    // output_indexes is canonical; variants stays as a deprecated alias. The
+    // handler requires one of them (covered in api-tools tests).
     expect((playSession?.inputSchema as any)?.required).toEqual(
-      expect.arrayContaining(['scope', 'variants']),
+      expect.arrayContaining(['scope']),
     );
     expect(
-      (playSession?.inputSchema as any)?.properties?.variants?.minItems,
+      (playSession?.inputSchema as any)?.properties?.output_indexes?.minItems,
     ).toBe(1);
 
     const upload = tools.find((t) => t.name === 'adn_create_upload_session');

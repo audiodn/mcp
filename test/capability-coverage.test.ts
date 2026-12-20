@@ -281,11 +281,11 @@ describe('capability coverage: mocked happy paths', () => {
       scope: 'collection',
       id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
       api_key: apiKey,
-      variants: ['hq', 'lq'],
+      outputs: ['hq', 'lq'],
     });
     expect(result.html).toMatch(/<audiodn-player/);
     expect(result.html).toMatch(/api-key=/);
-    expect(result.html).toMatch(/variants="hq,lq"/);
+    expect(result.html).toMatch(/outputs="hq,lq"/);
     expect(result.html).not.toMatch(/Authorization|Bearer/);
     expect(result.notes.join(' ')).toMatch(/Client-Side|API Access/i);
   });
