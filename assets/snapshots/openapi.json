@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "AudioDN API",
-    "version": "1.7.0",
+    "version": "1.7.1",
     "summary": "Audio delivery infrastructure: upload, transcode, secure delivery, and playback.",
     "description": "AudioDN provides a REST API and embeddable web components for managing and delivering audio at scale.\n\nAuthentication: bearer token via the `Authorization` header. Use a server-side API key for full access; mint scoped client-side keys (Player or Uploader) for browsers and mobile apps. Client-side keys can only create play sessions (Player) or upload sessions (Uploader); every other endpoint needs an API Access key and answers 401 (403 on billing and AI Credit routes) to a client-side key.\n\nAll endpoints are prefixed with `/v1/`.",
     "contact": {
@@ -37,6 +37,13 @@
       "name": "Tracks"
     },
     {
+      "name": "Track Outputs",
+      "description": "Add, change, remove, or re-run outputs on one track after upload. Settings per output type: https://audiodelivery.net/docs/output-presets#settings",
+      "externalDocs": {
+        "url": "https://audiodelivery.net/docs/api/track-outputs"
+      }
+    },
+    {
       "name": "Cover Images"
     },
     {
@@ -53,7 +60,10 @@
     },
     {
       "name": "Output Presets",
-      "description": "Reusable configurations that define what AudioDN generates from uploads. Previously called variants."
+      "description": "Reusable configurations that define what AudioDN generates from uploads. Previously called variants. Settings per output type: https://audiodelivery.net/docs/output-presets#settings",
+      "externalDocs": {
+        "url": "https://audiodelivery.net/docs/api/output-presets"
+      }
     },
     {
       "name": "Usage",
@@ -2586,7 +2596,7 @@
     "/v1/track/{track_id}/variant": {
       "post": {
         "tags": [
-          "Variants"
+          "Track Outputs"
         ],
         "operationId": "addTrackVariant",
         "summary": "Add a track-specific variant",
@@ -3955,7 +3965,7 @@
     "/v1/track/{track_id}/output": {
       "post": {
         "tags": [
-          "Output Presets"
+          "Track Outputs"
         ],
         "operationId": "addTrackOutput",
         "summary": "Add or change an output on one track",
@@ -5638,7 +5648,7 @@
     "/v1/track/{track_id}/reprocess": {
       "post": {
         "tags": [
-          "Output Presets"
+          "Track Outputs"
         ],
         "operationId": "reprocessTrack",
         "summary": "Reprocess a track's outputs",
@@ -5824,7 +5834,7 @@
     "/v1/track/{track_id}/output/{output_index}": {
       "delete": {
         "tags": [
-          "Output Presets"
+          "Track Outputs"
         ],
         "operationId": "removeTrackOutput",
         "summary": "Remove an output from one track",

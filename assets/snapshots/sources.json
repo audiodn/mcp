@@ -1,18 +1,18 @@
 {
-  "openapiVersion": "1.7.0",
+  "openapiVersion": "1.7.1",
   "generatedBy": "scripts/sync-canonical.mjs",
   "sources": [
     {
       "name": "openapi.json",
       "url": "file:///Volumes/DEV/audiodn/audiodn-mono/www/public/openapi.json",
       "fetchedAt": "2026-12-20",
-      "sha256": "bcd9f426d425dc90cbcb5061df2d66ac2f9400c39194b7bcc49387b47d46615d"
+      "sha256": "75fb3398dfcf4a19fcf163422d3ce408d88843f85d6ae73d43b68d0f08f7c5f3"
     },
     {
       "name": "llms-full.txt",
       "url": "file:///Volumes/DEV/audiodn/audiodn-mono/www/public/llms-full.txt",
       "fetchedAt": "2026-12-20",
-      "sha256": "78de9ce582a2590573adada3ba63f148bbcfca10631b5f2c09c8017cf837cdf3"
+      "sha256": "51f70c9cb23a285eafe425e6e47e59c08ab87575db5f1c3a52d3baebf81b3b7a"
     },
     {
       "name": "components-reference.json",

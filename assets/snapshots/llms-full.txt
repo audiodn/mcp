@@ -148,6 +148,12 @@ All endpoints are prefixed with `/v1/`. Complete schemas at https://audiodeliver
 - `PUT /v1/output_preset/{output_preset_id}` — update notes, `is_required`, `is_require_lossless_source`
 - `DELETE /v1/output_preset/{output_preset_id}` — delete a preset (not `original` or `cover`)
 - `POST /v1/output_preset/apply_category` — add recommended presets for `category_id` (podcasting, music, ecommerce, audiobooks, voice_messages, video, general); `apply_to_existing` backfills existing tracks except transcription
+Settings for each output type (field, type, default): https://audiodelivery.net/docs/output-presets#settings — shared by presets and track outputs.
+
+### Track outputs (one track, on demand)
+
+Output presets are passive (every upload gets them). Track outputs are active: one output on one track, whenever requested. Reference: https://audiodelivery.net/docs/api/track-outputs.
+
 - `POST /v1/track/{track_id}/output` — add an output to one track after upload, or change one it already has (legacy alias: `POST /v1/track/{track_id}/variant`). Body uses `output_type_id` (legacy `variant_type_id`). Types: `transcode`, `preview`, `transcribe` (WebVTT captions; spends AI Credits; 402 when the balance is too low). Codec settings optional (default `aac`/128 kbps); lossy codecs only (`aac`, `mp3`, `ogg`, `opus`). `index` defaults to `preview` / `transcript`; required for transcode. An index the track already has needs `"replace": true`: only the fields sent change (e.g. `{"index":"preview","replace":true,"preview_seconds":65}` keeps codec and start); replacing an org preset's output creates an override for this track only. Previews on one track take an exact window: `preview_start_seconds` + `preview_end_seconds` (or + `preview_seconds`). `wait` (true = 60 s, or seconds up to 120) holds the request until `output.state` is `ready` / `failed` (else `pending`, `timed_out: true`). The track stays `ready` and playable; the old file serves until the new one succeeds, and a failure keeps it (`previous_kept`). Results go to the Output webhook, not Track Processing. Response adds `replaced` (`preset` | `track` | null) and `output`.
 - `DELETE /v1/track/{track_id}/output/{output_index}` — remove an output added to or overridden on one track: an override goes back to the org preset's version (regenerated; `?wait=` supported), an output added only to that track is removed with its file. 409 for an output that comes only from an org preset.
 - `POST /v1/track/{track_id}/reprocess` — run a track's outputs again with their current settings in one job: no body reruns failed or missing outputs; `output_indexes` reruns exactly those (transcription only when named). On a ready track the track stays ready and results go to the Output webhook; a failed output keeps its previous file. `wait` returns `outputs[]`.
@@ -327,7 +333,9 @@ Every page below is also available as clean Markdown by appending `.md` to its U
 - https://audiodelivery.net/docs/api/play-sessions — Play session endpoints
 - https://audiodelivery.net/docs/api/signing-keys — URL Signing keys (HMAC delivery URLs)
 - https://audiodelivery.net/docs/api/share — Inline Share keys
-- https://audiodelivery.net/docs/api/output-presets — Output Presets API (legacy /docs/api/output-presets redirects)
+- https://audiodelivery.net/docs/api/output-presets — Output Presets API (legacy /docs/api/variants redirects)
+- https://audiodelivery.net/docs/api/track-outputs — Track Outputs API (add, change, remove, re-run outputs on one track)
+- https://audiodelivery.net/docs/output-presets#settings — Output settings reference (type and default for every setting)
 - https://audiodelivery.net/docs/webhooks/track-processing — Track Processing webhook (fires on terminal status / files_completed_at only)
 - https://audiodelivery.net/docs/webhooks/outputs — Output webhook (fires once per output; legacy /docs/webhooks/outputs redirects)
 - https://audiodelivery.net/docs/webhooks/collection-sync — Collection Sync webhook (collection create/update/delete events)
