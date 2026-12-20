@@ -1,6 +1,6 @@
 # Web components
 
-Package: `@audiodn/components` (0.7.0+) on unpkg / jsDelivr:
+Package: `@audiodn/components` (0.8.0+; `outputs` needs 0.7.0+) on unpkg / jsDelivr:
 `https://unpkg.com/@audiodn/components@latest/dist/{player,uploader,recorder,waveform}.js`
 (pin a version such as `@0.7.0` in production). Canonical docs:
 https://audiodelivery.net/docs/components/player
@@ -39,8 +39,17 @@ Every component takes **exactly one** credential, and never an API Access key:
 | `waveform-height`, `waveform-line-width`, `waveform-gap`, `waveform-scale-strength` | numbers | |
 | `waveform-line-color` | color | |
 
-Events on the element: `adn-session-refreshed`, `adn-session-expired`.
-Notifications bubble out as `adn-error`, `adn-success`, `adn-info`, `adn-warning`.
+Events on the element (bubble, cross shadow DOM; 0.8.0+): `adn-play`,
+`adn-pause`, `adn-ended`, `adn-timeupdate` (≤ every 250 ms),
+`adn-track-change` (adds `title`), `adn-output-selected`. Each `detail` is
+`{ trackId, output, isPreview, currentTime, duration }` (duration is the clip
+length for previews). Also `adn-session-refreshed`, `adn-session-expired`.
+
+```js
+player.addEventListener('adn-ended', (e) => {
+  if (e.detail.isPreview) showBuyButton(e.detail.trackId) // preview → purchase prompt
+})
+```
 
 Without overrides, the accent color comes from the track/collection/organization
 `player_color` (set it with `adn_update_track` / `adn_update_collection` /
@@ -50,7 +59,8 @@ Without overrides, the accent color comes from the track/collection/organization
 
 `api-key` or `upload-session-id`, `collection-id`, `accent-color` (hex),
 `theme`, `locale`, `disabled`, `limit` (max files).
-Events: `files-selected`, `file-uploaded` (`detail: { file, trackId }`; bytes
+Events: `files-selected`, `upload-progress` (`{ file, trackId, progress,
+loaded, total }`, 0.8.0+), `file-uploaded` (`detail: { file, trackId }`; bytes
 are stored, processing has not finished), `session-error`,
 `adn-session-refreshed`, `adn-session-expired`.
 
@@ -92,19 +102,20 @@ cross the shadow DOM. Core variables:
 | `--adn-icon-size`, `--adn-loader-size`, `--adn-animation-speed` | icons, spinner, motion |
 | `--adn-color-error` | error states |
 
-Per-part variables (all prefixed `--adn-`):
+Per-part variables (all prefixed `--adn-`; full generated list:
+https://unpkg.com/@audiodn/components@latest/REFERENCE.md):
 
 - **coverart-**: bg, bg-placeholder, border, box-shadow, color-font, color-placeholder, filter, height, padding, radius, size, transform, transition, width
 - **playbutton-**: bg, bg-error, border, box-shadow, color, color-error, height, padding, radius, size, touch, transform, transition, width, width-icon; inline ring: progress-color, progress-track, progress-width, progress-width-hover, progress-gap, progress-hover-grow, progress-boundary, progress-unavailable, progress-dot-border
 - **playtime-**: bg, border, box-shadow, color-font, color-font-elapsed, color-font-separator, font-size, gap, height, padding, radius, width
 - **progress-**: bg, border, border-slider, border-thumb, box-shadow, color-highlight, color-slider, color-thumb, height, padding, padding-input, radius, radius-slider, radius-thumb, size-thumb, size-thumb-hover, transition-thumb, width
-- **settingsmenu-**: bg, bg-popover, bg-toggle, border, border-popover, box-shadow, box-shadow-popover, color-check, color-highlight, color-item, font-size, min-touch, min-width-popover, padding, padding-item, padding-popover, radius, radius-item, radius-popover, size-width
+- **settingsmenu-**: bg, bg-popover, bg-toggle, border, border-popover, box-shadow, box-shadow-popover, color-check, color-highlight, color-icon, color-item, font-size, min-touch, min-width-popover, padding, padding-item, padding-popover, radius, radius-item, radius-popover, size-width
 - **tracklist-** (collections): bg, border, box-shadow, color-font, color-highlight, color-highlight-indicator, color-number, color-number-active, color-slider, color-thumb, gap, gap-number, max-height, padding, padding-item, radius, radius-thumb, size-highlight, transition, width-number, width-scrollbar
 - **tracktitle-**: bg, border, box-shadow, color-fg, color-fg-subtitle, font-size, font-size-subtitle, gap, padding, radius, width
 - **volumecontrol-**: bg, border, border-slider, border-thumb, box-shadow, color-highlight, color-icon, color-slider-bg, color-thumb, gap, height-slider, padding, padding-slider, radius, radius-slider, radius-thumb, size-icon, size-thumb, size-thumb-hover, transition-thumb, width
 - **waveform-**: bg, border, color-playhead, padding, playhead-width, radius (line color is the `waveform-line-color` attribute)
 - **notification-**: bg-error, bg-info, bg-success, bg-warning, box-shadow, font-size, gap, padding, radius
-- **layout**: row-controls, row-info, row-progress, inline-padding, volume-max-width
+- **layout**: row-controls, row-info, row-progress, inline-padding, volume-max-width; fine-tuning: color-accent-light, color-accent-dark (tints derived from the accent), color-error-light, animation-speed-short, loader-thickness, height-slider, width-slider, width-highlight, thumb-size, thumb-size-hover
 
 ### Recipes
 

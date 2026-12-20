@@ -59,6 +59,50 @@ async function main() {
     }
   }
 
+  // Components reference (attributes, events, --adn-* variables), generated in
+  // the components repo. Published with @audiodn/components 0.8.0+. Until a
+  // release containing it is on the CDN, keep the bundled copy.
+  {
+    const name = 'components-reference.json';
+    const localDir = process.env.AUDIODN_LOCAL_COMPONENTS || '';
+    const url = 'https://unpkg.com/@audiodn/components@latest/reference.json';
+    let body = null;
+    let sourceUrl = url;
+    if (localDir) {
+      const localPath = join(localDir, 'reference.json');
+      if (!existsSync(localPath)) throw new Error(`Missing local file ${localPath}`);
+      process.stdout.write(`Reading ${localPath} ... `);
+      body = readFileSync(localPath, 'utf8');
+      sourceUrl = `file://${localPath}`;
+    } else {
+      process.stdout.write(`Fetching ${url} ... `);
+      try {
+        body = await fetchText(url);
+        JSON.parse(body);
+      } catch (err) {
+        body = null;
+        console.log(`kept bundled copy (${err.message})`);
+      }
+    }
+    if (body !== null) {
+      writeFileSync(join(SNAP, name), body);
+      console.log(`ok (${body.length} bytes)`);
+    }
+    const current = readFileSync(join(SNAP, name), 'utf8');
+    const prior = (() => {
+      try {
+        return JSON.parse(readFileSync(join(SNAP, 'sources.json'), 'utf8')).sources.find((x) => x.name === name);
+      } catch {
+        return undefined;
+      }
+    })();
+    sources.push(
+      body !== null || !prior
+        ? { name, url: sourceUrl, fetchedAt: today, sha256: sha256(current) }
+        : prior,
+    );
+  }
+
   const manifest = {
     openapiVersion,
     generatedBy: 'scripts/sync-canonical.mjs',

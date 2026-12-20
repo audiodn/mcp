@@ -13,6 +13,12 @@
       "url": "https://audiodelivery.net/llms-full.txt",
       "fetchedAt": "2026-12-20",
       "sha256": "8859d8ca5170428c5324de60f6422224db87a0d44cd4685cf0a7f8fa76b55c2d"
+    },
+    {
+      "name": "components-reference.json",
+      "url": "https://unpkg.com/@audiodn/components@latest/reference.json",
+      "fetchedAt": "2026-12-20",
+      "sha256": "606ed72d36df867bcbc81e77ffa5632262db747e8bb3261949e44e671a0ca1c4"
     }
   ]
 }

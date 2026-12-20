@@ -1,0 +1,765 @@
+{
+  "package": "@audiodn/components",
+  "version": "0.8.0",
+  "components": [
+    {
+      "tag": "audiodn-player",
+      "entry": "dist/player.js",
+      "attributes": [
+        {
+          "name": "play-session-id",
+          "property": "playSessionId",
+          "type": "string",
+          "default": null,
+          "deprecated": false,
+          "description": "Server-minted play session id. Use this or `api-key`, not both."
+        },
+        {
+          "name": "api-key",
+          "property": "apiKey",
+          "type": "string",
+          "default": null,
+          "deprecated": false,
+          "description": "Scoped Client-Side Player key; the player creates its own play sessions. Use this or `play-session-id`. Never an API Access key. Not reflected, so it does not appear in serialized HTML."
+        },
+        {
+          "name": "scope",
+          "property": "scope",
+          "type": "string",
+          "default": "",
+          "deprecated": false,
+          "description": "What to play: `track` or `collection`."
+        },
+        {
+          "name": "id",
+          "property": "id",
+          "type": "string",
+          "default": "",
+          "deprecated": false,
+          "description": "Track or collection id matching `scope`."
+        },
+        {
+          "name": "variants",
+          "property": "variants",
+          "type": "string",
+          "default": "",
+          "deprecated": true,
+          "description": "Deprecated. Use `outputs`. Still accepted so existing embeds keep working. When both are set, this deprecated value wins."
+        },
+        {
+          "name": "output-indexes",
+          "property": "outputIndexes",
+          "type": "string",
+          "default": "",
+          "deprecated": true,
+          "description": "Deprecated. Use `outputs`. Still accepted. Ignored when `outputs` or `variants` is set."
+        },
+        {
+          "name": "outputs",
+          "property": "outputs",
+          "type": "string",
+          "default": "",
+          "deprecated": false,
+          "description": "Comma-separated delivery outputs, in priority order. The first is selected by default."
+        },
+        {
+          "name": "size",
+          "property": "size",
+          "type": "string",
+          "default": "regular",
+          "deprecated": false,
+          "description": "Default-layout size: `regular`, `small`, or `x-small`."
+        },
+        {
+          "name": "variant",
+          "property": "variant",
+          "type": "'default' | 'inline'",
+          "default": "default",
+          "deprecated": false,
+          "description": "Layout variant. `default` is the full player; `inline` is a compact play/pause button (with a progress ring) plus the settings menu, leaving the host page to present any track information itself."
+        },
+        {
+          "name": "height",
+          "property": "height",
+          "type": "number",
+          "default": null,
+          "deprecated": false,
+          "description": "Play-button size (px) for the `inline` variant. Ignored otherwise."
+        },
+        {
+          "name": "theme",
+          "property": "theme",
+          "type": "string",
+          "default": "auto",
+          "deprecated": false,
+          "description": "`auto` (follows the OS), `dark`, or `light`."
+        },
+        {
+          "name": "locale",
+          "property": "locale",
+          "type": "string",
+          "default": "en",
+          "deprecated": false,
+          "description": "UI language: `en`, `fr`, `es`, or `de`."
+        },
+        {
+          "name": "volume",
+          "property": "volume",
+          "type": "number",
+          "default": 0.7,
+          "deprecated": false,
+          "description": "Initial volume, 0–1. The listener's last volume is remembered across players."
+        },
+        {
+          "name": "autoplay",
+          "property": "autoplay",
+          "type": "boolean",
+          "default": false,
+          "deprecated": false,
+          "description": "Start playing once loaded (browsers may block autoplay with sound)."
+        },
+        {
+          "name": "downloadable",
+          "property": "downloadable",
+          "type": "boolean",
+          "default": false,
+          "deprecated": false,
+          "description": "Client-side download default. The API key's is_downloadable is the real, server-enforced gate: the session stores (key AND this), so setting this to true can never enable downloads the key forbids. When the key forbids it the download endpoint returns 403 and we surface a localized notification."
+        },
+        {
+          "name": "session-ttl",
+          "property": "sessionTtl",
+          "type": "number",
+          "default": null,
+          "deprecated": false,
+          "description": "api-key mode: play session length in seconds. Sessions refresh automatically before they expire."
+        },
+        {
+          "name": "waveform-variant",
+          "property": "waveformVariant",
+          "type": "string",
+          "default": "vertical",
+          "deprecated": false,
+          "description": "Waveform style: `vertical`, `reflection`, or `wavy`."
+        },
+        {
+          "name": "waveform-height",
+          "property": "waveformHeight",
+          "type": "number",
+          "default": 120,
+          "deprecated": false,
+          "description": "Waveform height in px."
+        },
+        {
+          "name": "waveform-line-width",
+          "property": "waveformLineWidth",
+          "type": "number",
+          "default": 2,
+          "deprecated": false,
+          "description": "Waveform bar width in px."
+        },
+        {
+          "name": "waveform-line-color",
+          "property": "waveformLineColor",
+          "type": "string",
+          "default": "#888888",
+          "deprecated": false,
+          "description": "Waveform bar color."
+        },
+        {
+          "name": "waveform-gap",
+          "property": "waveformGap",
+          "type": "number",
+          "default": 3,
+          "deprecated": false,
+          "description": "Gap between waveform bars in px."
+        },
+        {
+          "name": "waveform-scale-strength",
+          "property": "waveformScaleStrength",
+          "type": "number",
+          "default": 0.4,
+          "deprecated": false,
+          "description": "How strongly quiet passages are scaled up (0–1)."
+        }
+      ],
+      "events": [
+        "adn-ended",
+        "adn-output-selected",
+        "adn-pause",
+        "adn-play",
+        "adn-session-expired",
+        "adn-session-refreshed",
+        "adn-timeupdate",
+        "adn-track-change"
+      ]
+    },
+    {
+      "tag": "audiodn-uploader",
+      "entry": "dist/uploader.js",
+      "attributes": [
+        {
+          "name": "upload-session-id",
+          "property": "uploadSessionId",
+          "type": "string",
+          "default": null,
+          "deprecated": false,
+          "description": "Server-minted upload session id. Use this or `api-key`, not both."
+        },
+        {
+          "name": "api-key",
+          "property": "apiKey",
+          "type": "string",
+          "default": null,
+          "deprecated": false,
+          "description": "Scoped Client-Side Uploader key; the component creates its own upload sessions. Never an API Access key."
+        },
+        {
+          "name": "collection-id",
+          "property": "collectionId",
+          "type": "string",
+          "default": null,
+          "deprecated": false,
+          "description": "Collection that receives the files, when the key or session is not already collection-scoped."
+        },
+        {
+          "name": "accent-color",
+          "property": "accentColor",
+          "type": "string",
+          "default": "#fe008a",
+          "deprecated": false,
+          "description": "Accent color (hex) for buttons and progress."
+        },
+        {
+          "name": "theme",
+          "property": "theme",
+          "type": "string",
+          "default": "auto",
+          "deprecated": false,
+          "description": "`auto` (follows the OS), `dark`, or `light`."
+        },
+        {
+          "name": "locale",
+          "property": "locale",
+          "type": "string",
+          "default": "en",
+          "deprecated": false,
+          "description": "UI language: `en`, `fr`, `es`, or `de`."
+        },
+        {
+          "name": "disabled",
+          "property": "disabled",
+          "type": "boolean",
+          "default": false,
+          "deprecated": false,
+          "description": "Disable selecting and dropping files."
+        },
+        {
+          "name": "limit",
+          "property": "limit",
+          "type": "number",
+          "default": 0,
+          "deprecated": false,
+          "description": "Max number of files that may be uploaded while this component instance is mounted. `0` / unset = unlimited. Counts every file accepted into the queue for the lifetime of the element (completed uploads still count after they leave the UI). Refreshing the page resets the counter."
+        }
+      ],
+      "events": [
+        "adn-session-expired",
+        "adn-session-refreshed",
+        "file-uploaded",
+        "files-selected",
+        "session-error",
+        "upload-progress"
+      ]
+    },
+    {
+      "tag": "audiodn-recorder",
+      "entry": "dist/recorder.js",
+      "attributes": [
+        {
+          "name": "upload-session-id",
+          "property": "uploadSessionId",
+          "type": "string",
+          "default": null,
+          "deprecated": false,
+          "description": "Server-minted upload session id. Use this or `api-key`, not both."
+        },
+        {
+          "name": "api-key",
+          "property": "apiKey",
+          "type": "string",
+          "default": null,
+          "deprecated": false,
+          "description": "Scoped Client-Side Uploader key; the component creates its own upload sessions. Never an API Access key."
+        },
+        {
+          "name": "collection-id",
+          "property": "collectionId",
+          "type": "string",
+          "default": null,
+          "deprecated": false,
+          "description": "Collection that receives the recording, when the key or session is not already collection-scoped."
+        },
+        {
+          "name": "accent-color",
+          "property": "accentColor",
+          "type": "string",
+          "default": "#fe008a",
+          "deprecated": false,
+          "description": "Accent color (hex) for buttons and the level meter."
+        },
+        {
+          "name": "theme",
+          "property": "theme",
+          "type": "string",
+          "default": "auto",
+          "deprecated": false,
+          "description": "`auto` (follows the OS), `dark`, or `light`."
+        },
+        {
+          "name": "locale",
+          "property": "locale",
+          "type": "string",
+          "default": "en",
+          "deprecated": false,
+          "description": "UI language: `en`, `fr`, `es`, or `de`."
+        },
+        {
+          "name": "disabled",
+          "property": "disabled",
+          "type": "boolean",
+          "default": false,
+          "deprecated": false,
+          "description": "Disable recording."
+        },
+        {
+          "name": "max-duration",
+          "property": "maxDuration",
+          "type": "number",
+          "default": 0,
+          "deprecated": false,
+          "description": "Max recording length in seconds. `0` = unlimited."
+        },
+        {
+          "name": "countdown",
+          "property": "countdown",
+          "type": "number",
+          "default": 3,
+          "deprecated": false,
+          "description": "Pre-record countdown length (e.g. `3` → 3‑2‑1). `0` skips the countdown and starts recording immediately."
+        },
+        {
+          "name": "auto-hide",
+          "property": "autoHide",
+          "type": "boolean",
+          "default": false,
+          "deprecated": false,
+          "description": "When true, the host is set to `display: none` after a successful upload. Hosts can clear the inline style (or remove/re-add the element) to show it again."
+        },
+        {
+          "name": "variant",
+          "property": "variant",
+          "type": "string",
+          "default": "panel",
+          "deprecated": false,
+          "description": "Layout: `panel` (default), `regular`, or `inline` (a single button with a live voice-level ring)."
+        },
+        {
+          "name": "height",
+          "property": "height",
+          "type": "number",
+          "default": 56,
+          "deprecated": false,
+          "description": "Button size (px) for the `inline` variant. Buttons are square (width = height)."
+        },
+        {
+          "name": "codec",
+          "property": "codec",
+          "type": "string",
+          "default": "opus",
+          "deprecated": false,
+          "description": "Capture codec (matches AudioDN transcode output presets). Supported: `opus` (default), `aac`. Unsupported values fall back to `opus`."
+        },
+        {
+          "name": "bitrate",
+          "property": "bitrate",
+          "type": "number",
+          "default": 64,
+          "deprecated": false,
+          "description": "Target audio bitrate in kbps (`audioBitsPerSecond`). Default `64`. Values outside 8–320 fall back to the default. If the browser rejects the bitrate, recording continues without an explicit bitrate."
+        },
+        {
+          "name": "stereo",
+          "property": "stereo",
+          "type": "boolean",
+          "default": false,
+          "deprecated": false,
+          "description": "When true, request stereo capture. Default `false` (mono) for voice."
+        }
+      ],
+      "events": [
+        "adn-session-expired",
+        "adn-session-refreshed",
+        "file-uploaded",
+        "recording-discarded",
+        "recording-started",
+        "recording-stopped",
+        "session-error",
+        "upload-progress"
+      ]
+    },
+    {
+      "tag": "audiodn-waveform",
+      "entry": "dist/waveform.js",
+      "attributes": [
+        {
+          "name": "height",
+          "property": "height",
+          "type": "number",
+          "default": 120,
+          "deprecated": false,
+          "description": "Height in px."
+        },
+        {
+          "name": "line-color",
+          "property": "lineColor",
+          "type": "string",
+          "default": "#888888",
+          "deprecated": false,
+          "description": "Bar color."
+        },
+        {
+          "name": "line-width",
+          "property": "lineWidth",
+          "type": "number",
+          "default": 2,
+          "deprecated": false,
+          "description": "Bar width in px."
+        },
+        {
+          "name": "gap",
+          "property": "gap",
+          "type": "number",
+          "default": 3,
+          "deprecated": false,
+          "description": "Gap between bars in px."
+        },
+        {
+          "name": "variant",
+          "property": "variant",
+          "type": "string",
+          "default": "vertical",
+          "deprecated": false,
+          "description": "Style: `vertical`, `reflection`, or `wavy`."
+        },
+        {
+          "name": "locale",
+          "property": "locale",
+          "type": "string",
+          "default": "en",
+          "deprecated": false,
+          "description": "Language for accessible labels: `en`, `fr`, `es`, or `de`."
+        },
+        {
+          "name": "scale-strength",
+          "property": "scaleStrength",
+          "type": "number",
+          "default": 0.4,
+          "deprecated": false,
+          "description": "How strongly quiet passages are scaled up (0–1)."
+        },
+        {
+          "name": "reflection-angle",
+          "property": "reflectionAngle",
+          "type": "number",
+          "default": 45,
+          "deprecated": false,
+          "description": "Max lean of the reflection in degrees (reached at 0% / 100% progress)."
+        },
+        {
+          "name": "reflection-size",
+          "property": "reflectionSize",
+          "type": "number",
+          "default": 0.25,
+          "deprecated": false,
+          "description": "Reflection height as a fraction of the main waveform height."
+        },
+        {
+          "name": "reflection-opacity",
+          "property": "reflectionOpacity",
+          "type": "number",
+          "default": 0.55,
+          "deprecated": false,
+          "description": "Opacity of the reflection at the baseline (fades to 0 downward)."
+        },
+        {
+          "name": "highlight-from",
+          "property": "highlightFrom",
+          "type": "number",
+          "default": 0,
+          "deprecated": false,
+          "description": "Start of the highlighted range (0–1)."
+        },
+        {
+          "name": "highlight-width",
+          "property": "highlightWidth",
+          "type": "number",
+          "default": 1,
+          "deprecated": false,
+          "description": "Width of the highlighted range (0–1)."
+        },
+        {
+          "name": "min",
+          "property": "min",
+          "type": "number",
+          "default": 0,
+          "deprecated": false,
+          "description": "Start of the visible range (0–1)."
+        },
+        {
+          "name": "max",
+          "property": "max",
+          "type": "number",
+          "default": 1,
+          "deprecated": false,
+          "description": "End of the visible range (0–1)."
+        },
+        {
+          "name": "duration",
+          "property": "duration",
+          "type": "number",
+          "default": 0,
+          "deprecated": false,
+          "description": "Track length in seconds (for accessible labels)."
+        },
+        {
+          "name": "progress",
+          "property": "progress",
+          "type": "number",
+          "default": 0,
+          "deprecated": false,
+          "description": "Playback position (0–1); bars before it use the progress color."
+        }
+      ],
+      "events": []
+    }
+  ],
+  "cssVariables": {
+    "global": [
+      "--adn-animation-speed",
+      "--adn-animation-speed-short",
+      "--adn-bg",
+      "--adn-bg-light",
+      "--adn-border-color",
+      "--adn-box-shadow",
+      "--adn-color-accent",
+      "--adn-color-accent-alt",
+      "--adn-color-accent-dark",
+      "--adn-color-accent-light",
+      "--adn-color-accent-rgb",
+      "--adn-color-error",
+      "--adn-color-error-light",
+      "--adn-color-font",
+      "--adn-color-font-muted",
+      "--adn-color-highlight",
+      "--adn-font-family",
+      "--adn-gap",
+      "--adn-height-slider",
+      "--adn-icon-size",
+      "--adn-inline-padding",
+      "--adn-loader-size",
+      "--adn-loader-thickness",
+      "--adn-main-border",
+      "--adn-padding",
+      "--adn-radius",
+      "--adn-row-controls",
+      "--adn-row-info",
+      "--adn-row-progress",
+      "--adn-text-large",
+      "--adn-text-regular",
+      "--adn-text-small",
+      "--adn-thumb-size",
+      "--adn-thumb-size-hover",
+      "--adn-volume-max-width",
+      "--adn-width-highlight",
+      "--adn-width-slider"
+    ],
+    "coverart": [
+      "--adn-coverart-bg",
+      "--adn-coverart-bg-placeholder",
+      "--adn-coverart-border",
+      "--adn-coverart-box-shadow",
+      "--adn-coverart-color-font",
+      "--adn-coverart-color-placeholder",
+      "--adn-coverart-filter",
+      "--adn-coverart-height",
+      "--adn-coverart-padding",
+      "--adn-coverart-radius",
+      "--adn-coverart-size",
+      "--adn-coverart-transform",
+      "--adn-coverart-transition",
+      "--adn-coverart-width"
+    ],
+    "notification": [
+      "--adn-notification-bg-error",
+      "--adn-notification-bg-info",
+      "--adn-notification-bg-success",
+      "--adn-notification-bg-warning",
+      "--adn-notification-box-shadow",
+      "--adn-notification-font-size",
+      "--adn-notification-gap",
+      "--adn-notification-padding",
+      "--adn-notification-radius"
+    ],
+    "playbutton": [
+      "--adn-playbutton-bg",
+      "--adn-playbutton-bg-error",
+      "--adn-playbutton-border",
+      "--adn-playbutton-box-shadow",
+      "--adn-playbutton-color",
+      "--adn-playbutton-color-error",
+      "--adn-playbutton-height",
+      "--adn-playbutton-padding",
+      "--adn-playbutton-progress-boundary",
+      "--adn-playbutton-progress-color",
+      "--adn-playbutton-progress-dot-border",
+      "--adn-playbutton-progress-gap",
+      "--adn-playbutton-progress-hover-grow",
+      "--adn-playbutton-progress-track",
+      "--adn-playbutton-progress-unavailable",
+      "--adn-playbutton-progress-width",
+      "--adn-playbutton-progress-width-hover",
+      "--adn-playbutton-radius",
+      "--adn-playbutton-size",
+      "--adn-playbutton-touch",
+      "--adn-playbutton-transform",
+      "--adn-playbutton-transition",
+      "--adn-playbutton-width",
+      "--adn-playbutton-width-icon"
+    ],
+    "playtime": [
+      "--adn-playtime-bg",
+      "--adn-playtime-border",
+      "--adn-playtime-box-shadow",
+      "--adn-playtime-color-font",
+      "--adn-playtime-color-font-elapsed",
+      "--adn-playtime-color-font-separator",
+      "--adn-playtime-font-size",
+      "--adn-playtime-gap",
+      "--adn-playtime-height",
+      "--adn-playtime-padding",
+      "--adn-playtime-radius",
+      "--adn-playtime-width"
+    ],
+    "progress": [
+      "--adn-progress-bg",
+      "--adn-progress-border",
+      "--adn-progress-border-slider",
+      "--adn-progress-border-thumb",
+      "--adn-progress-box-shadow",
+      "--adn-progress-color-highlight",
+      "--adn-progress-color-slider",
+      "--adn-progress-color-thumb",
+      "--adn-progress-height",
+      "--adn-progress-padding",
+      "--adn-progress-padding-input",
+      "--adn-progress-radius",
+      "--adn-progress-radius-slider",
+      "--adn-progress-radius-thumb",
+      "--adn-progress-size-thumb",
+      "--adn-progress-size-thumb-hover",
+      "--adn-progress-transition-thumb",
+      "--adn-progress-width"
+    ],
+    "settingsmenu": [
+      "--adn-settingsmenu-bg",
+      "--adn-settingsmenu-bg-popover",
+      "--adn-settingsmenu-bg-toggle",
+      "--adn-settingsmenu-border",
+      "--adn-settingsmenu-border-popover",
+      "--adn-settingsmenu-box-shadow",
+      "--adn-settingsmenu-box-shadow-popover",
+      "--adn-settingsmenu-color-check",
+      "--adn-settingsmenu-color-highlight",
+      "--adn-settingsmenu-color-icon",
+      "--adn-settingsmenu-color-item",
+      "--adn-settingsmenu-font-size",
+      "--adn-settingsmenu-min-touch",
+      "--adn-settingsmenu-min-width-popover",
+      "--adn-settingsmenu-padding",
+      "--adn-settingsmenu-padding-item",
+      "--adn-settingsmenu-padding-popover",
+      "--adn-settingsmenu-radius",
+      "--adn-settingsmenu-radius-item",
+      "--adn-settingsmenu-radius-popover",
+      "--adn-settingsmenu-size-width"
+    ],
+    "tracklist": [
+      "--adn-tracklist-bg",
+      "--adn-tracklist-border",
+      "--adn-tracklist-box-shadow",
+      "--adn-tracklist-color-font",
+      "--adn-tracklist-color-highlight",
+      "--adn-tracklist-color-highlight-indicator",
+      "--adn-tracklist-color-number",
+      "--adn-tracklist-color-number-active",
+      "--adn-tracklist-color-slider",
+      "--adn-tracklist-color-thumb",
+      "--adn-tracklist-gap",
+      "--adn-tracklist-gap-number",
+      "--adn-tracklist-max-height",
+      "--adn-tracklist-padding",
+      "--adn-tracklist-padding-item",
+      "--adn-tracklist-radius",
+      "--adn-tracklist-radius-thumb",
+      "--adn-tracklist-size-highlight",
+      "--adn-tracklist-transition",
+      "--adn-tracklist-width-number",
+      "--adn-tracklist-width-scrollbar"
+    ],
+    "tracktitle": [
+      "--adn-tracktitle-bg",
+      "--adn-tracktitle-border",
+      "--adn-tracktitle-box-shadow",
+      "--adn-tracktitle-color-fg",
+      "--adn-tracktitle-color-fg-subtitle",
+      "--adn-tracktitle-font-size",
+      "--adn-tracktitle-font-size-subtitle",
+      "--adn-tracktitle-gap",
+      "--adn-tracktitle-padding",
+      "--adn-tracktitle-radius",
+      "--adn-tracktitle-width"
+    ],
+    "volumecontrol": [
+      "--adn-volumecontrol-bg",
+      "--adn-volumecontrol-border",
+      "--adn-volumecontrol-border-slider",
+      "--adn-volumecontrol-border-thumb",
+      "--adn-volumecontrol-box-shadow",
+      "--adn-volumecontrol-color-highlight",
+      "--adn-volumecontrol-color-icon",
+      "--adn-volumecontrol-color-slider-bg",
+      "--adn-volumecontrol-color-thumb",
+      "--adn-volumecontrol-gap",
+      "--adn-volumecontrol-height-slider",
+      "--adn-volumecontrol-padding",
+      "--adn-volumecontrol-padding-slider",
+      "--adn-volumecontrol-radius",
+      "--adn-volumecontrol-radius-slider",
+      "--adn-volumecontrol-radius-thumb",
+      "--adn-volumecontrol-size-icon",
+      "--adn-volumecontrol-size-thumb",
+      "--adn-volumecontrol-size-thumb-hover",
+      "--adn-volumecontrol-transition-thumb",
+      "--adn-volumecontrol-width"
+    ],
+    "waveform": [
+      "--adn-waveform-bg",
+      "--adn-waveform-border",
+      "--adn-waveform-color-playhead",
+      "--adn-waveform-padding",
+      "--adn-waveform-playhead-width",
+      "--adn-waveform-radius"
+    ]
+  }
+}

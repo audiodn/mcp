@@ -159,3 +159,35 @@ describe('README', () => {
     for (const p of PROMPTS) expect(readme).toContain(`\`${p.name}\``);
   });
 });
+
+describe('web-components guide ↔ components reference', () => {
+  const ref = JSON.parse(readFileSync(join(ROOT, 'assets/snapshots/components-reference.json'), 'utf8'));
+  const guide = store.getGuide('web-components')!;
+  const groupTokens = (label: string): string[] => {
+    const line = guide.split('\n').find((l) => l.startsWith(`- **${label}**`)) ?? '';
+    return line.replace(/^- \*\*[^*]+\*\*:?/, '').replace(/\([^)]*\)/g, '').split(/[,;:]/).map((t) => t.trim().replace(/^inline ring /, '')).filter(Boolean);
+  };
+
+  it('covers every --adn-* variable the components read', () => {
+    const missing: string[] = [];
+    for (const [group, names] of Object.entries(ref.cssVariables as Record<string, string[]>)) {
+      for (const name of names) {
+        if (guide.includes(name)) continue;
+        const rest = name.replace(/^--adn-/, '');
+        const tokens = group === 'global' ? groupTokens('layout') : groupTokens(`${group}-`).concat(groupTokens(`${group}-** (collections)`));
+        const suffix = group === 'global' ? rest : rest.slice(group.length + 1);
+        if (!tokens.includes(suffix)) missing.push(name);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
+  it('lists every player and uploader event and every player attribute', () => {
+    for (const tag of ['audiodn-player', 'audiodn-uploader', 'audiodn-recorder']) {
+      const c = ref.components.find((x: any) => x.tag === tag);
+      for (const e of c.events) expect(guide, `${tag} ${e}`).toContain(e);
+    }
+    const player = ref.components.find((x: any) => x.tag === 'audiodn-player');
+    for (const a of player.attributes) expect(guide, `player attribute ${a.name}`).toContain(`\`${a.name}\``);
+  });
+});
