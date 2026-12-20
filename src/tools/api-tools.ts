@@ -65,13 +65,20 @@ const createTrackOutputSchema = z.object({
     .min(2)
     .max(64)
     .optional()
-    .describe('Delivery name. Required for transcode/preview; transcribe defaults to "transcript".'),
+    .describe('Delivery name. Required for transcode; preview defaults to "preview", transcribe to "transcript". With replace, the index of the output to change.'),
   language: z
     .string()
     .optional()
     .describe('transcribe only: BCP-47 language to pin (en, fr, es, de, pt-BR, ja, …). Omit or "auto" to auto-detect.'),
   diarize: z.boolean().optional().describe('transcribe only: label speakers.'),
-  is_required: z.boolean().optional(),
+  replace: z
+    .boolean()
+    .optional()
+    .describe('Change an output this track already has (from an org preset or added earlier). Your fields are merged over its current settings; output_type_id may be omitted.'),
+  wait: z
+    .union([z.boolean(), z.number().int().min(0).max(120)])
+    .optional()
+    .describe('Hold until the output is ready or failed: true = up to 60 s, or a number of seconds (max 120).'),
   notes: z.string().optional(),
   codec: z.enum(['aac', 'mp3', 'ogg', 'opus']).optional(),
   bitrate: z.number().int().min(12).max(320).optional(),
@@ -86,6 +93,15 @@ const createTrackOutputSchema = z.object({
   preview_min_seconds: z.number().optional(),
   preview_max_seconds: z.number().optional(),
   preview_start_percent: z.number().min(0).max(100).optional(),
+  preview_start_seconds: z
+    .number()
+    .min(0)
+    .optional()
+    .describe('Exact preview start in seconds (this track only).'),
+  preview_end_seconds: z
+    .number()
+    .optional()
+    .describe('Exact preview end in seconds (after preview_start_seconds). Without it the preview runs for preview_seconds.'),
 });
 
 function requireNonEmptyBody(
@@ -882,7 +898,7 @@ export function createApiTools(
     {
       name: 'adn_create_track_output',
       description:
-        'Append a track-specific output to an already-processed track and queue processing (POST /v1/track/:track_id/output): output_type_id "transcode" (another format/bitrate), "preview" (a short clip), or "transcribe" (captions + transcript text; spends AI Credits — prefer adn_transcribe_track). Call adn_list_output_presets first so the new index does not collide with an org preset. The track returns to processing until the new output is ready.',
+        'Add an output to ONE track after upload, or change one it already has (POST /v1/track/:track_id/output): output_type_id "transcode" (another format/bitrate), "preview" (a short clip), or "transcribe" (captions + transcript text; spends AI Credits — prefer adn_transcribe_track). An index the track already has (e.g. the org "preview") needs replace=true; only the fields you send change. For plain-language edits such as "make the preview 65 seconds" prefer adn_change_track_output. The track stays ready and playable; the old file keeps serving until the new one succeeds. Set wait to get the result in the same call.',
       inputSchema: createTrackOutputSchema,
       annotations: { ...WRITE, title: 'Create track output' },
       handler: createTrackOutput,
@@ -1166,15 +1182,16 @@ export function createApiTools(
   function createTrackOutput(args: any) {
     const { track_id, output_type_id, variant_type_id, ...rest } = args;
     const typeId = variant_type_id ?? output_type_id;
-    if (!typeId) {
-      throw new Error('Provide output_type_id (or legacy variant_type_id).');
+    if (!typeId && !(rest.replace && rest.index)) {
+      throw new Error('Provide output_type_id, or the index of an existing output with replace=true.');
     }
-    if (typeId !== 'transcribe' && !rest.index) {
-      throw new Error('index is required for transcode and preview outputs (e.g. "preview" or "hq_mp3").');
+    if (typeId === 'transcode' && !rest.index) {
+      throw new Error('index is required for a transcode output (e.g. "hq_mp3").');
     }
-    if (typeId !== 'transcribe' && (rest.language !== undefined || rest.diarize !== undefined)) {
+    if (typeId && typeId !== 'transcribe' && (rest.language !== undefined || rest.diarize !== undefined)) {
       throw new Error('language and diarize apply only to output_type_id "transcribe".');
     }
+    if (!typeId) return client.createTrackVariant(track_id, rest);
     // Prefer wire field the API still accepts on both canonical and legacy paths.
     return client.createTrackVariant(track_id, {
       ...rest,
@@ -1220,6 +1237,7 @@ export const OPERATION_TOOL_MAP: Record<string, string | null> = {
   getTrackCoverStatus: 'adn_get_cover_status',
   addTrackVariant: 'adn_create_track_variant',
   addTrackOutput: 'adn_create_track_output',
+  removeTrackOutput: 'adn_remove_track_output',
   reprocessTrack: 'adn_reprocess_track',
   createUploadSession: 'adn_create_upload_session',
   getUploadSession: 'adn_get_upload_session',

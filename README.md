@@ -250,7 +250,9 @@ without `ADN_API_KEY`.
 | `adn_apply_output_preset_category` | Seed recommended presets for a use-case category | write |
 | `adn_create_track_output` | Add a track-specific transcode, preview, or transcribe output (legacy: `adn_create_track_variant`) | write |
 | `adn_transcribe_track` / `adn_get_transcript` | Transcribe a track (AI Credits; language optional, diarize) and read the text + captions state | write / read-only |
-| `adn_reprocess_track` | Run a track's failed or missing outputs again, or named ones (transcription only when named) | write |
+| `adn_reprocess_track` | Run a track's failed or missing outputs again, or named ones with the same settings (transcription only when named; `wait` returns the results) | write |
+| `adn_change_track_output` | Change one output of one track and regenerate it: "make this track's preview 65 seconds", "preview from 1:10 to 2:15", "hq at 192 kbps". Only the settings you give change; the track stays playable and the old file serves until the new one succeeds. Waits for the result | write |
+| `adn_remove_track_output` | Remove an output added to or overridden on one track (an override goes back to the preset's version) | destructive |
 | `adn_setup_gated_playback` | Preview for everyone, full version after purchase: preview-only key, public HTML, server code (node/python/php), paid-page HTML | write |
 | `adn_get_cover_status` | Cover colour extraction status | read-only |
 | `adn_get_webhooks` / `adn_set_webhooks` / `adn_test_webhook` | Read, set or clear, and test organization webhook URLs | read-only / write |

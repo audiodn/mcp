@@ -439,8 +439,16 @@ export class AdnClient {
     return this.request('DELETE', `/v1/output_preset/${outputPresetId}`);
   }
 
-  reprocessTrack(trackId: string, body: { output_indexes?: string[] } = {}) {
+  reprocessTrack(trackId: string, body: { output_indexes?: string[]; wait?: boolean | number } = {}) {
     return this.request('POST', `/v1/track/${encodeURIComponent(trackId)}/reprocess`, body);
+  }
+
+  removeTrackOutput(trackId: string, outputIndex: string, wait?: boolean | number) {
+    const qs = wait === undefined || wait === false ? '' : `?wait=${encodeURIComponent(String(wait))}`;
+    return this.request(
+      'DELETE',
+      `/v1/track/${encodeURIComponent(trackId)}/output/${encodeURIComponent(outputIndex)}${qs}`,
+    );
   }
 
   applyOutputPresetCategory(body: { category_id: string; apply_to_existing?: boolean; collection_id?: string }) {

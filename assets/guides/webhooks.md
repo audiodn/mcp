@@ -8,7 +8,14 @@ Three URL columns, one per channel:
   is complete (`files_completed_at`) — not on transitional statuses. Event:
   `track.status_changed`.
 - **Track File / Output** (`webhook_url_file`): fires once per output with
-  `track_file.created` / `track_file.failed`.
+  `track_file.created` / `track_file.failed`, and `track_file.updated` when an
+  output is regenerated over a previous success (a changed preview, a
+  reprocess). This is the only webhook for outputs added to or changed on a
+  track that is already ready: the track stays ready, so Track Processing does
+  not fire. Payload fields beyond `file_id` / `track_id`: `job_id`, `output`
+  (`index`, `output_type_id`, `is_track_output`), `replaced` (the file
+  overwrote an earlier one), and on failure `previous_kept` (the earlier file is
+  still served at the same path).
 - **Collection Sync** (`webhook_url_collection`): `collection.created` /
   `collection.updated` / `collection.deleted`.
 

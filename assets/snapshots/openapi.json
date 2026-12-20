@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "AudioDN API",
-    "version": "1.6.3",
+    "version": "1.7.0",
     "summary": "Audio delivery infrastructure: upload, transcode, secure delivery, and playback.",
     "description": "AudioDN provides a REST API and embeddable web components for managing and delivering audio at scale.\n\nAuthentication: bearer token via the `Authorization` header. Use a server-side API key for full access; mint scoped client-side keys (Player or Uploader) for browsers and mobile apps. Client-side keys can only create play sessions (Player) or upload sessions (Uploader); every other endpoint needs an API Access key and answers 401 (403 on billing and AI Credit routes) to a client-side key.\n\nAll endpoints are prefixed with `/v1/`.",
     "contact": {
@@ -705,6 +705,75 @@
           "organization_id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "TrackOutputResult": {
+        "type": "object",
+        "description": "The output's result. Without wait, state is pending.",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "ready",
+              "failed"
+            ]
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Failure reason."
+          },
+          "previous_kept": {
+            "type": "boolean",
+            "description": "The regeneration failed and the previous file is still served."
+          },
+          "waited": {
+            "type": "boolean"
+          },
+          "timed_out": {
+            "type": "boolean",
+            "description": "wait ran out before the output settled; follow it with GET /v1/track/{track_id}/processing or the Track File webhook."
+          },
+          "file": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "file_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "file_name": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "size": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "content_type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "data": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "For previews: capture_start, capture_end, duration (seconds)."
+              }
+            }
           }
         }
       }
@@ -3889,8 +3958,8 @@
           "Output Presets"
         ],
         "operationId": "addTrackOutput",
-        "summary": "Generate a track-scoped output",
-        "description": "Creates a track-scoped output preset and queues processing. Returns the preset id (not a file id); the generated output appears after processing completes. Accepts output_type_id (or legacy variant_type_id). Legacy alias: POST /v1/track/{track_id}/variant. `transcribe` creates a WebVTT captions output (`{index}.vtt`) and fills the track's `transcription` and `transcription_language` fields when it finishes. It spends AI Credits and returns 402 when the balance is too low.",
+        "summary": "Add or change an output on one track",
+        "description": "Adds an output to one track after upload, or changes one it already has. A new index creates a track-scoped output preset and queues one job. An existing index (an organization preset's output, or one this track already has) needs `replace: true`: the output is regenerated with its current settings plus the fields you send, so `{\"index\": \"preview\", \"replace\": true, \"preview_seconds\": 65}` keeps the codec and start and only changes the length. Replacing an organization preset's output creates an override for this track only; other tracks keep the preset. The track keeps its status (it stays playable) and the Track Processing webhook does not fire; the Track File webhook reports the result (`track_file.created`, `track_file.updated`, or `track_file.failed`). When the new file succeeds it replaces the old one at the same delivery path; when it fails the old file keeps serving (`previous_kept`). Set `wait` (true for 60 seconds, or up to 120) to hold the request until the output is ready or failed; `output.state` is `ready`, `failed`, or `pending` if the time ran out. `transcribe` creates a WebVTT captions output (`{index}.vtt`) and fills the track's `transcription` and `transcription_language` fields; it spends AI Credits and returns 402 when the balance is too low. Accepts output_type_id (or legacy variant_type_id). Legacy alias: POST /v1/track/{track_id}/variant.",
         "parameters": [
           {
             "name": "track_id",
@@ -3917,7 +3986,7 @@
                       "preview",
                       "transcribe"
                     ],
-                    "description": "Canonical type field. Legacy clients may send variant_type_id instead."
+                    "description": "Canonical type field. Optional when replacing (the existing output's type is used). Legacy clients may send variant_type_id instead."
                   },
                   "variant_type_id": {
                     "type": "string",
@@ -3932,10 +4001,7 @@
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 64,
-                    "description": "Delivery name; unique across organization and track presets. Required except for transcribe, which defaults to \"transcript\"."
-                  },
-                  "is_required": {
-                    "type": "boolean"
+                    "description": "Delivery name. Defaults to \"preview\" for preview and \"transcript\" for transcribe; required for transcode. Use an existing index with replace: true to change that output."
                   },
                   "notes": {
                     "type": "string"
@@ -4006,6 +4072,15 @@
                     "maximum": 100,
                     "default": 25
                   },
+                  "preview_start_seconds": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Exact preview start in seconds (one track only). Overrides preview_start_percent and the min/max limits."
+                  },
+                  "preview_end_seconds": {
+                    "type": "number",
+                    "description": "Exact preview end in seconds; must be greater than preview_start_seconds. Without it the preview runs for preview_seconds (or the percent length) from the start."
+                  },
                   "language": {
                     "type": "string",
                     "description": "transcribe only. BCP-47 language to pin (e.g. en, fr, es, de, pt-BR). Empty or \"auto\" auto-detects.",
@@ -4015,6 +4090,53 @@
                     "type": "boolean",
                     "default": false,
                     "description": "transcribe only. Label speakers in the transcript."
+                  },
+                  "replace": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Change an output this track already has (from an organization preset or added earlier). Required when the index exists; the type must match. Your fields are merged over the current settings."
+                  },
+                  "wait": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 120
+                      }
+                    ],
+                    "default": false,
+                    "description": "Hold the request until the output is ready or failed: true waits up to 60 seconds, a number up to 120."
+                  }
+                }
+              },
+              "examples": {
+                "longer_preview": {
+                  "summary": "Make this track's preview 65 seconds",
+                  "value": {
+                    "index": "preview",
+                    "replace": true,
+                    "preview_seconds": 65,
+                    "wait": true
+                  }
+                },
+                "custom_window": {
+                  "summary": "Preview from 1:10 to 2:15",
+                  "value": {
+                    "index": "preview",
+                    "replace": true,
+                    "preview_start_seconds": 70,
+                    "preview_end_seconds": 135
+                  }
+                },
+                "transcript": {
+                  "summary": "Transcribe this track only",
+                  "value": {
+                    "output_type_id": "transcribe",
+                    "language": "en",
+                    "diarize": true
                   }
                 }
               }
@@ -4023,7 +4145,7 @@
         },
         "responses": {
           "200": {
-            "description": "Output preset created and processing queued. Response id is the preset id; the file/output appears later.",
+            "description": "Output queued (and, with wait, its result).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4048,6 +4170,35 @@
                         },
                         "output_preset": {
                           "$ref": "#/components/schemas/OutputPreset"
+                        },
+                        "index": {
+                          "type": "string"
+                        },
+                        "output_type_id": {
+                          "type": "string"
+                        },
+                        "replaced": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "preset",
+                            "track",
+                            null
+                          ],
+                          "description": "preset: an organization preset's output was overridden for this track; track: this track's own output was changed; null: a new output."
+                        },
+                        "replaced_output_preset_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid",
+                          "description": "The organization preset this track now overrides."
+                        },
+                        "output": {
+                          "$ref": "#/components/schemas/TrackOutputResult"
                         }
                       }
                     }
@@ -4063,13 +4214,16 @@
             "$ref": "#/components/responses/Unauthorized"
           },
           "404": {
-            "$ref": "#/components/responses/NotFound"
+            "description": "Track not found, or replace named an index this track does not have."
           },
           "409": {
-            "description": "An output preset with the given index already exists for this track."
+            "description": "The index already exists and replace was not set, or the existing output has a different type or cannot be replaced (original, cover, levels, waveforms)."
           },
           "422": {
             "description": "The track has no source file to process yet."
+          },
+          "402": {
+            "description": "Transcription with too few AI Credits."
           }
         }
       }
@@ -5488,7 +5642,7 @@
         ],
         "operationId": "reprocessTrack",
         "summary": "Reprocess a track's outputs",
-        "description": "Runs a track's outputs again in one processing job. Without a body it reruns the outputs that failed or were never produced (for example a preset added after the track was uploaded). With output_indexes it reruns exactly those, even if they succeeded. Each output overwrites its previous file in place. Transcription reruns only when its index is named, because it spends AI Credits. The original and cover are never reprocessed. When nothing needs work, job_id is null and output_indexes is empty. Poll GET /v1/track/{track_id}/processing or wait for the Track Processing webhook.",
+        "description": "Runs a track's outputs again in one processing job. Without a body it reruns the outputs that failed or were never produced (for example a preset added after the track was uploaded). With output_indexes it reruns exactly those, even if they succeeded. Each output overwrites its previous file in place. Transcription reruns only when its index is named, because it spends AI Credits. The original and cover are never reprocessed. When nothing needs work, job_id is null and output_indexes is empty. On a ready track the job runs as an output job: the track stays ready and playable, each result is reported by the Track File webhook, and a failed output keeps its previous file. On a track that is not ready the track goes back to processing and the Track Processing webhook fires when it settles. Set `wait` to hold the request until every selected output is ready or failed. Otherwise poll GET /v1/track/{track_id}/processing.",
         "parameters": [
           {
             "name": "track_id",
@@ -5514,6 +5668,20 @@
                     },
                     "minItems": 1,
                     "description": "Output indexes to run again (e.g. [\"hq\", \"preview\"]). Omit to rerun failed or missing outputs."
+                  },
+                  "wait": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 120
+                      }
+                    ],
+                    "default": false,
+                    "description": "Hold the request until the outputs settle: true waits up to 60 seconds, a number up to 120."
                   }
                 }
               }
@@ -5553,6 +5721,28 @@
                         },
                         "message": {
                           "type": "string"
+                        },
+                        "outputs": {
+                          "type": "array",
+                          "description": "With wait: one result per output.",
+                          "items": {
+                            "allOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "index": {
+                                    "type": "string"
+                                  },
+                                  "output_type_id": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              {
+                                "$ref": "#/components/schemas/TrackOutputResult"
+                              }
+                            ]
+                          }
                         }
                       }
                     }
@@ -5627,6 +5817,111 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/v1/track/{track_id}/output/{output_index}": {
+      "delete": {
+        "tags": [
+          "Output Presets"
+        ],
+        "operationId": "removeTrackOutput",
+        "summary": "Remove an output from one track",
+        "description": "Removes an output that was added to this track or overridden on it. If it overrode an organization preset, the track goes back to the preset's version, which is regenerated in one job (the override's file serves until it is replaced; `wait` works as on create). If it was added only to this track, the output and its file are removed. Organization presets are removed with DELETE /v1/output_preset/{output_preset_id}.",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "output_index",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "wait",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 120
+                }
+              ]
+            },
+            "description": "Wait for the preset's version to be regenerated."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/OkEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "track_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "index": {
+                          "type": "string"
+                        },
+                        "removed": {
+                          "type": "boolean"
+                        },
+                        "restored_output_preset_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid",
+                          "description": "The organization preset the track went back to, if any."
+                        },
+                        "job_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
+                        },
+                        "output": {
+                          "$ref": "#/components/schemas/TrackOutputResult"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Track not found, or the track has no output with this index."
+          },
+          "409": {
+            "description": "The output comes from an organization preset, not from this track."
           }
         }
       }

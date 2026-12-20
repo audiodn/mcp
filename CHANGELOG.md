@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.11.0
+
+- Change an output on one track: `adn_change_track_output` handles "make this
+  track's preview 65 seconds", "preview from 1:10 to 2:15", or "hq at 192 kbps".
+  Only the named settings change, times take seconds or m:ss, and it waits for
+  the result (ready / failed / pending). `adn_remove_track_output` undoes an
+  override (the track goes back to the preset's version) or removes an output
+  added only to that track.
+- `adn_create_track_output` takes `replace`, `wait`, `preview_start_seconds`,
+  and `preview_end_seconds`; preview defaults its index to "preview".
+  `adn_transcribe_track` and `adn_reprocess_track` take `wait`.
+- Outputs added or changed on a ready track keep the track ready and report
+  through the Track File webhook (`track_file.updated`, `previous_kept`); the
+  webhooks and output-types guides and the intent map say so.
+
 ## 0.10.0
 
 - Gated playback: `adn_setup_gated_playback` sets up "preview for everyone,

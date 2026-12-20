@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatApiKeyForTests } from '../src/api-key.js';
 import { AdnClient } from '../src/client.js';
 import { createApiTools } from '../src/tools/api-tools.js';
-import { gatedServerSnippet } from '../src/tools/workflows.js';
+import { gatedServerSnippet, parseTimeSeconds } from '../src/tools/workflows.js';
 
 const ORG = '33333333-3333-4333-8333-333333333333';
 const TRACK = '44444444-4444-4444-8444-444444444444';
@@ -177,5 +177,65 @@ describe('gatedServerSnippet', () => {
       expect(code).toContain('collection_id');
       expect(code).not.toMatch(/adn_[A-Za-z0-9]{20,}/);
     }
+  });
+});
+
+describe('adn_change_track_output / adn_remove_track_output', () => {
+  it('parses seconds and m:ss times', () => {
+    expect(parseTimeSeconds(70)).toBe(70);
+    expect(parseTimeSeconds('70')).toBe(70);
+    expect(parseTimeSeconds('70s')).toBe(70);
+    expect(parseTimeSeconds('1:10')).toBe(70);
+    expect(parseTimeSeconds('0:01:10')).toBe(70);
+    expect(parseTimeSeconds(undefined)).toBeUndefined();
+    expect(parseTimeSeconds('soon')).toBeNaN();
+  });
+
+  it('"make the preview 65 seconds" sends replace with only the length, and waits', async () => {
+    const calls = route({
+      'POST /v1/track/': () => ({
+        ok: true, track_id: TRACK, output_preset_id: 'p1', job_id: 'j1', index: 'preview', replaced: 'preset',
+        output: { state: 'ready', file: { file_id: 'f1' } },
+      }),
+    });
+    const res: any = await tools().get('adn_change_track_output')!.handler({ track_id: TRACK, index: 'preview', preview_seconds: 65, wait: 50 });
+    expect(calls[0].key).toBe(`POST /v1/track/${TRACK}/output`);
+    expect(calls[0].body).toEqual({ index: 'preview', replace: true, wait: 50, preview_seconds: 65 });
+    expect(JSON.stringify(res)).toContain('OUTPUT_READY');
+  });
+
+  it('turns m:ss start/end into an exact window', async () => {
+    const calls = route({ 'POST /v1/track/': () => ({ ok: true, index: 'preview', output: { state: 'pending' } }) });
+    const res: any = await tools().get('adn_change_track_output')!.handler({ track_id: TRACK, index: 'preview', preview_start: '1:10', preview_end: '2:15', wait: false });
+    expect(calls[0].body).toMatchObject({ preview_start_seconds: 70, preview_end_seconds: 135 });
+    expect(JSON.stringify(res)).toContain('OUTPUT_PENDING');
+  });
+
+  it('reports a failed regeneration that kept the old file', async () => {
+    route({ 'POST /v1/track/': () => ({ ok: true, index: 'preview', output: { state: 'failed', message: 'decode error', previous_kept: true } }) });
+    const res: any = await tools().get('adn_change_track_output')!.handler({ track_id: TRACK, index: 'preview', preview_seconds: 65 });
+    expect(JSON.stringify(res)).toContain('previous file is still being served');
+  });
+
+  it('asks for something to change, and for a start with an end', async () => {
+    const calls = route({});
+    const none: any = await tools().get('adn_change_track_output')!.handler({ track_id: TRACK, index: 'preview' });
+    expect(JSON.stringify(none)).toContain('NOTHING_TO_CHANGE');
+    const endOnly: any = await tools().get('adn_change_track_output')!.handler({ track_id: TRACK, index: 'preview', preview_end: 90 });
+    expect(JSON.stringify(endOnly)).toContain('START_REQUIRED');
+    expect(calls.length).toBe(0);
+  });
+
+  it('removes a track override and passes wait', async () => {
+    const calls = route({ 'DELETE /v1/track/': () => ({ ok: true, track_id: TRACK, index: 'preview', removed: true, restored_output_preset_id: 'org', job_id: 'j2' }) });
+    const res: any = await tools().get('adn_remove_track_output')!.handler({ track_id: TRACK, index: 'Preview' });
+    expect(calls[0].key).toBe(`DELETE /v1/track/${TRACK}/output/preview`);
+    expect(JSON.stringify(res)).toContain('OUTPUT_RESTORING');
+  });
+
+  it('adn_create_track_output allows replace without a type', async () => {
+    const calls = route({ 'POST /v1/track/': () => ({ ok: true }) });
+    await tools().get('adn_create_track_output')!.handler({ track_id: TRACK, index: 'hq', replace: true, bitrate: 192 });
+    expect(calls[0].body).toEqual({ index: 'hq', replace: true, bitrate: 192 });
   });
 });

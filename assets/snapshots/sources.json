@@ -1,22 +1,22 @@
 {
-  "openapiVersion": "1.6.3",
+  "openapiVersion": "1.7.0",
   "generatedBy": "scripts/sync-canonical.mjs",
   "sources": [
     {
       "name": "openapi.json",
-      "url": "https://audiodelivery.net/openapi.json",
+      "url": "file:///Volumes/DEV/audiodn/audiodn-mono/www/public/openapi.json",
       "fetchedAt": "2026-12-20",
-      "sha256": "337a2ed664491a138c1c357bdf8e7eb28675241b8128f3da9a187b3b3e5202e6"
+      "sha256": "bcd9f426d425dc90cbcb5061df2d66ac2f9400c39194b7bcc49387b47d46615d"
     },
     {
       "name": "llms-full.txt",
-      "url": "https://audiodelivery.net/llms-full.txt",
+      "url": "file:///Volumes/DEV/audiodn/audiodn-mono/www/public/llms-full.txt",
       "fetchedAt": "2026-12-20",
-      "sha256": "b2f307227609bfc58124669795dacadbc328a0695934449bd70d085601744fea"
+      "sha256": "78de9ce582a2590573adada3ba63f148bbcfca10631b5f2c09c8017cf837cdf3"
     },
     {
       "name": "components-reference.json",
-      "url": "file:///Volumes/DEV/audiodn/components/reference.json",
+      "url": "https://unpkg.com/@audiodn/components@latest/reference.json",
       "fetchedAt": "2026-12-20",
       "sha256": "606ed72d36df867bcbc81e77ffa5632262db747e8bb3261949e44e671a0ca1c4"
     }

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { AdnClient } from '../client.js';
 import { buildPlayerEmbed } from './embed.js';
 import { needsInput, structuredResult } from './structured.js';
-import { READ_ONLY, WRITE, type ToolDef } from './types.js';
+import { DESTRUCTIVE, READ_ONLY, WRITE, type ToolDef } from './types.js';
 
 /**
  * Composite tools for common requests that span several API calls. Each one
@@ -75,6 +75,46 @@ function presetRows(res: any): Array<{ index: string; type: string }> {
     .map((r: any) => ({ index: String(r.index).toLowerCase(), type: r.output_type_id ?? r.variant_type_id ?? '' }));
 }
 
+
+/** "70", 70, "1:10", "01:10", "0:01:10", "70s" -> 70 seconds. */
+export function parseTimeSeconds(value: unknown): number | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value === 'number') return Number.isFinite(value) && value >= 0 ? value : NaN;
+  const str = String(value).trim().toLowerCase().replace(/s(ec(onds?)?)?$/, '').trim();
+  if (/^\d+(\.\d+)?$/.test(str)) return Number(str);
+  const parts = str.split(':');
+  if (parts.length < 2 || parts.length > 3 || parts.some((p) => !/^\d+(\.\d+)?$/.test(p))) return NaN;
+  return parts.reduce((total, p) => total * 60 + Number(p), 0);
+}
+
+/** Turn a track output API result into a clear tool result. */
+export function outputToolResult(res: any, what: string) {
+  const out = res?.output ?? {};
+  const resource_ids = {
+    track_id: res?.track_id,
+    output_preset_id: res?.output_preset_id ?? res?.variant_id,
+    job_id: res?.job_id,
+  };
+  const base = { resource_ids, index: res?.index, replaced: res?.replaced ?? null, output: out };
+  if (out.state === 'ready') {
+    return structuredResult({ status: 'success', code: 'OUTPUT_READY', message: `${what}: ready. The new file is live at the same delivery path.`, ...base });
+  }
+  if (out.state === 'failed') {
+    return structuredResult({
+      status: 'terminal_error',
+      code: 'OUTPUT_FAILED',
+      message: `${what}: failed (${out.message || 'processing error'}).${out.previous_kept ? ' The previous file is still being served.' : ''}`,
+      ...base,
+    });
+  }
+  return structuredResult({
+    status: 'pending',
+    code: 'OUTPUT_PENDING',
+    message: `${what}: still processing. The track stays playable meanwhile. Call adn_wait_for_processing with target "track_output", output_index "${res?.index}".`,
+    ...base,
+  });
+}
+
 export function createWorkflowTools(client: AdnClient): ToolDef[] {
   return [
     {
@@ -86,6 +126,11 @@ export function createWorkflowTools(client: AdnClient): ToolDef[] {
         language: z.string().optional(),
         diarize: z.boolean().optional(),
         index: z.string().min(2).max(64).optional().describe('Output index (default "transcript").'),
+        replace: z.boolean().optional().describe('Transcribe again when the track already has this transcript output.'),
+        wait: z
+          .union([z.boolean(), z.number().int().min(0).max(120)])
+          .optional()
+          .describe('Hold until the transcript is ready or failed (true = 60 s, or seconds up to 120). Long audio may need adn_wait_for_processing afterwards.'),
       }),
       annotations: { ...WRITE, title: 'Transcribe track' },
       handler: (args: any) =>
@@ -95,12 +140,14 @@ export function createWorkflowTools(client: AdnClient): ToolDef[] {
           ...(args.index ? { index: args.index } : {}),
           ...(args.language !== undefined ? { language: args.language } : {}),
           ...(args.diarize !== undefined ? { diarize: args.diarize } : {}),
+          ...(args.replace !== undefined ? { replace: args.replace } : {}),
+          ...(args.wait !== undefined ? { wait: args.wait } : {}),
         }),
     },
     {
       name: 'adn_reprocess_track',
       description:
-        'Run a track\'s outputs again in one job (POST /v1/track/:id/reprocess). With no output_indexes it reruns outputs that failed or were never produced (for example a preset added after the upload); with output_indexes it reruns exactly those, even if they succeeded. Each output overwrites its previous file. Transcription reruns only when its index is named (it spends AI Credits; 402 if the balance is too low). Use it for "the preview failed, try again" or "regenerate the hq file". Then adn_wait_for_processing (target track_settled).',
+        'Run a track\'s outputs again with the SAME settings in one job (POST /v1/track/:id/reprocess). With no output_indexes it reruns outputs that failed or were never produced (for example a preset added after the upload); with output_indexes it reruns exactly those. A ready track stays ready and playable; each output replaces its previous file only if it succeeds. Transcription reruns only when its index is named (it spends AI Credits). Use it for "the preview failed, try again". To change settings (a longer preview, another bitrate) use adn_change_track_output instead. Set wait to get the results in the same call.',
       inputSchema: z.object({
         track_id: z.string().uuid(),
         output_indexes: z
@@ -108,10 +155,113 @@ export function createWorkflowTools(client: AdnClient): ToolDef[] {
           .min(1)
           .optional()
           .describe('Outputs to run again (e.g. ["preview"]). Omit to rerun failed or missing outputs.'),
+        wait: z
+          .union([z.boolean(), z.number().int().min(0).max(120)])
+          .optional()
+          .describe('Hold until the outputs are ready or failed (true = 60 s, or seconds up to 120).'),
       }),
       annotations: { ...WRITE, title: 'Reprocess track' },
       handler: (args: any) =>
-        client.reprocessTrack(args.track_id, args.output_indexes ? { output_indexes: args.output_indexes } : {}),
+        client.reprocessTrack(args.track_id, {
+          ...(args.output_indexes ? { output_indexes: args.output_indexes } : {}),
+          ...(args.wait !== undefined ? { wait: args.wait } : {}),
+        }),
+    },
+    {
+      name: 'adn_change_track_output',
+      description:
+        'Change one output of ONE track and regenerate it — the plain-language way to say "make this track\'s preview 65 seconds", "start the preview at 1:10 and end at 2:15", "use the chorus as the preview", or "re-encode the hq file at 192 kbps" (POST /v1/track/:id/output with replace). Only the settings you pass change; the rest (codec, bitrate, start) are kept. Works on an org preset\'s output (this track gets its own override; other tracks keep the preset) or on an output added to this track earlier. The track stays ready and playable, and the old file keeps serving until the new one succeeds. Waits up to 50 s by default and reports ready / failed / pending. Find the track with adn_find_resource and the output indexes with adn_get_processing. To undo an override use adn_remove_track_output.',
+      inputSchema: z.object({
+        track_id: z.string().uuid(),
+        index: z.string().min(2).max(64).default('preview').describe('Output to change (default "preview").'),
+        preview_seconds: z.number().min(1).optional().describe('New preview length in seconds.'),
+        preview_start: z
+          .union([z.number().min(0), z.string()])
+          .optional()
+          .describe('Exact preview start: seconds or "m:ss" (e.g. "1:10").'),
+        preview_end: z
+          .union([z.number().min(0), z.string()])
+          .optional()
+          .describe('Exact preview end: seconds or "m:ss". Without it the preview runs for preview_seconds (or its current length).'),
+        preview_start_percent: z.number().min(0).max(100).optional().describe('Start the preview this far into the track (percent), instead of an exact time.'),
+        preview_percent: z.number().min(1).max(100).optional().describe('Preview length as a percent of the track.'),
+        codec: z.enum(['aac', 'mp3', 'ogg', 'opus']).optional(),
+        bitrate: z.number().int().min(12).max(320).optional(),
+        is_stereo: z.boolean().optional(),
+        language: z.string().optional().describe('Transcript outputs: the audio\'s language.'),
+        diarize: z.boolean().optional().describe('Transcript outputs: label speakers.'),
+        wait: z
+          .union([z.boolean(), z.number().int().min(0).max(120)])
+          .default(50)
+          .describe('Seconds to wait for the result (default 50; false to return at once).'),
+      }),
+      annotations: { ...WRITE, title: 'Change a track output' },
+      handler: async (args: any) => {
+        const start = parseTimeSeconds(args.preview_start);
+        const end = parseTimeSeconds(args.preview_end);
+        if (Number.isNaN(start) || Number.isNaN(end)) {
+          return needsInput('BAD_TIME', 'preview_start and preview_end take seconds (70) or m:ss ("1:10").', {
+            resource_ids: { track_id: args.track_id },
+          });
+        }
+        const changes: Record<string, unknown> = {};
+        if (args.preview_seconds !== undefined) changes.preview_seconds = args.preview_seconds;
+        if (start !== undefined) changes.preview_start_seconds = start;
+        if (end !== undefined) {
+          if (start === undefined) {
+            return needsInput('START_REQUIRED', 'Give preview_start together with preview_end (the exact window).', {
+              resource_ids: { track_id: args.track_id },
+            });
+          }
+          changes.preview_end_seconds = end;
+        }
+        for (const k of ['preview_start_percent', 'preview_percent', 'codec', 'bitrate', 'is_stereo', 'language', 'diarize']) {
+          if (args[k] !== undefined) changes[k] = args[k];
+        }
+        if (Object.keys(changes).length === 0) {
+          return needsInput('NOTHING_TO_CHANGE', 'Say what to change, e.g. preview_seconds 65, or preview_start "1:10" and preview_end "2:15". To run it again unchanged use adn_reprocess_track.', {
+            resource_ids: { track_id: args.track_id },
+          });
+        }
+        const res = await client.createTrackVariant(args.track_id, {
+          index: String(args.index).toLowerCase(),
+          replace: true,
+          wait: args.wait,
+          ...changes,
+        });
+        return outputToolResult(res, `Output "${String(args.index).toLowerCase()}"`);
+      },
+    },
+    {
+      name: 'adn_remove_track_output',
+      description:
+        'Remove an output that was added to ONE track or overridden on it (DELETE /v1/track/:id/output/:index). If it overrode an org preset (e.g. a custom preview), the track goes back to the preset\'s version, which is regenerated — "put the preview back to the default". If it was added only to this track (e.g. an extra mp3), the output and its file are removed. Org presets themselves are removed with adn_delete_output_preset.',
+      inputSchema: z.object({
+        track_id: z.string().uuid(),
+        index: z.string().min(2).max(64).describe('The output index to remove (e.g. "preview").'),
+        wait: z
+          .union([z.boolean(), z.number().int().min(0).max(120)])
+          .optional()
+          .describe('When reverting to a preset, wait for its version to be regenerated.'),
+      }),
+      annotations: { ...DESTRUCTIVE, title: 'Remove a track output' },
+      handler: async (args: any) => {
+        const res: any = await client.removeTrackOutput(args.track_id, String(args.index).toLowerCase(), args.wait);
+        if (res?.restored_output_preset_id) {
+          return res.output ? outputToolResult(res, `Output "${res.index}" back to the preset version`) : structuredResult({
+            status: 'pending',
+            code: 'OUTPUT_RESTORING',
+            message: `Removed this track's "${res.index}" override; the preset version is being regenerated (the override keeps serving until then).`,
+            resource_ids: { track_id: res.track_id, job_id: res.job_id, output_preset_id: res.restored_output_preset_id },
+          });
+        }
+        return structuredResult({
+          status: 'success',
+          code: 'OUTPUT_REMOVED',
+          message: `Removed the "${res?.index}" output from this track.`,
+          resource_ids: { track_id: res?.track_id },
+        });
+      },
     },
     {
       name: 'adn_get_transcript',

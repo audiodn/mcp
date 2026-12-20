@@ -27,7 +27,33 @@ Two related concepts:
   not a global enum. Use `adn_list_output_presets` (GET `/v1/output_preset`) to
   see presets on your organization.
 
-API surface note: only `transcode` and `preview` can be created through the REST
-API (`POST /v1/track/{track_id}/output`; legacy alias
+API surface note: `transcode`, `preview`, and `transcribe` can be added to one
+track through the REST API (`POST /v1/track/{track_id}/output`; legacy alias
 `POST /v1/track/{track_id}/variant`). The other types are produced automatically
 during processing or configured in the dashboard.
+
+## Adding or changing outputs on one track
+
+After a track is uploaded you can add an output to just that track, or change
+one it already has:
+
+- **Add**: `POST /v1/track/{track_id}/output` with `output_type_id` and an
+  index the track does not have yet (e.g. a `transcribe` output, or an extra
+  `mp3_320` transcode).
+- **Change**: send an index the track already has with `"replace": true`, e.g.
+  `{"index": "preview", "replace": true, "preview_seconds": 65}`. Only the
+  fields you send change; the codec, bitrate, and start are kept. Changing an
+  org preset's output gives this track its own override; other tracks keep the
+  preset. MCP: `adn_change_track_output`.
+- **Exact preview window** (one track only): `preview_start_seconds` and
+  `preview_end_seconds` (or `preview_start_seconds` + `preview_seconds`), e.g.
+  the section an artist picked in an editor.
+- **Undo**: `DELETE /v1/track/{track_id}/output/{index}` removes the override and
+  regenerates the preset's version (MCP: `adn_remove_track_output`).
+- **Wait for the result**: `"wait": true` (60 s) or a number of seconds (max 120)
+  holds the request until `output.state` is `ready` or `failed`.
+
+These run as separate output jobs: the track stays `ready` and playable, the old
+file keeps serving until the new one succeeds (same delivery path; the CDN copy
+is refreshed), and a failure leaves the old file in place. Results arrive on the
+Track File webhook, not the Track Processing webhook.
