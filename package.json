@@ -5,7 +5,7 @@
   "mcpName": "net.audiodelivery/mcp",
   "type": "module",
   "bin": {
-    "audiodn-mcp": "./dist/index.js"
+    "audiodn-mcp": "dist/index.js"
   },
   "main": "./dist/index.js",
   "files": [
