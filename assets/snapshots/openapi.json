@@ -7,8 +7,8 @@
     "description": "AudioDN provides a REST API and embeddable web components for managing and delivering audio at scale.\n\nAuthentication: bearer token via the `Authorization` header. Use a server-side API key for full access; mint scoped client-side keys (Player or Uploader) for browsers and mobile apps.\n\nAll endpoints are prefixed with `/v1/`.",
     "contact": {
       "name": "Audio Delivery Network",
-      "email": "support@audiodeliverynetwork.com",
-      "url": "https://audiodeliverynetwork.com"
+      "email": "support@audiodelivery.net",
+      "url": "https://audiodelivery.net"
     },
     "license": {
       "name": "Proprietary"

@@ -167,7 +167,7 @@ export function createRequestServer(
 
 const HOSTED_URL = 'https://mcp.audiodelivery.net/mcp';
 const NPM_URL = 'https://www.npmjs.com/package/@audiodn/mcp';
-const DOCS_URL = 'https://audiodeliverynetwork.com/docs/mcp';
+const DOCS_URL = 'https://audiodelivery.net/docs/mcp';
 
 /** Machine-readable info served at `/health` (and `/` for non-HTML clients). */
 export function infoPayload(store: DocStore) {

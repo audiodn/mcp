@@ -15,6 +15,11 @@ export const GUIDE_TOPICS = [
 
 export type GuideTopic = (typeof GUIDE_TOPICS)[number];
 
+/** Legacy topic names served from their canonical guide (one copy, no drift). */
+export const GUIDE_ALIASES: Record<string, string> = {
+  'variant-types': 'output-types',
+};
+
 export interface OperationSummary {
   operationId: string;
   method: string;
@@ -136,7 +141,7 @@ export class DocStore {
   async maybeRefreshLive(): Promise<boolean> {
     if (process.env.ADN_MCP_LIVE_DOCS !== '1') return false;
     const site =
-      process.env.AUDIODN_SITE || 'https://audiodeliverynetwork.com';
+      process.env.AUDIODN_SITE || 'https://audiodelivery.net';
     try {
       const [openapiRes, llmsRes] = await Promise.all([
         fetchWithTimeout(`${site}/openapi.json`),
@@ -202,7 +207,8 @@ export class DocStore {
   }
 
   getGuide(topic: string): string | null {
-    return this.guides.get(topic) ?? null;
+    const canonical = GUIDE_ALIASES[topic] ?? topic;
+    return this.guides.get(canonical) ?? null;
   }
 
   listVariantTypes(): VariantTypeInfo[] {

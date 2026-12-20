@@ -6,7 +6,7 @@ export const ISSUER = 'https://mcp.audiodelivery.net';
 
 /** Account dashboard consent path (txn query appended by authorize). */
 export const DEFAULT_CONSENT_BASE =
-  'https://account.audiodeliverynetwork.com/connect/mcp';
+  'https://account.audiodelivery.net/connect/mcp';
 
 export const SCOPE = 'account';
 

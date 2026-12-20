@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SNAP = join(ROOT, 'assets', 'snapshots');
 
-const SITE = process.env.AUDIODN_SITE || 'https://audiodeliverynetwork.com';
+const SITE = process.env.AUDIODN_SITE || 'https://audiodelivery.net';
 // Optional local monorepo public dir (e.g. ../audiodn-mono/www/public) so sync
 // can pick up OpenAPI fixes before the marketing site is redeployed.
 const LOCAL_PUBLIC = process.env.AUDIODN_LOCAL_PUBLIC || '';

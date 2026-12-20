@@ -18,7 +18,7 @@ fallthrough = true
 
 [vars]
 ADN_API_BASE_URL = "https://api.audiodelivery.net"
-ACCOUNT_CONSENT_BASE_URL = "https://account.audiodeliverynetwork.com/connect/mcp"
+ACCOUNT_CONSENT_BASE_URL = "https://account.audiodelivery.net/connect/mcp"
 
 # Secrets (wrangler secret put): MCP_JWT_SECRET, MCP_GRANT_ENCRYPTION_KEY, MCP_INTERNAL_HMAC
 # KV: wrangler kv namespace create MCP_OAUTH then set id below.

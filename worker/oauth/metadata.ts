@@ -8,7 +8,7 @@ export function protectedResourceMetadata(env: OAuthConfigEnv = {}) {
     authorization_servers: [issuer],
     scopes_supported: [SCOPE],
     bearer_methods_supported: ['header'],
-    resource_documentation: 'https://audiodeliverynetwork.com/docs/mcp',
+    resource_documentation: 'https://audiodelivery.net/docs/mcp',
   };
 }
 

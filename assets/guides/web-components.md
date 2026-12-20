@@ -33,7 +33,7 @@ Access key:
 
 Theming uses `--adn-*` CSS custom properties (and a host `class` for full
 restyling). Canonical docs:
-https://audiodeliverynetwork.com/docs/components/player
+https://audiodelivery.net/docs/components/player
 
 CDN drop-in:
 

@@ -84,7 +84,7 @@ Valid within the key's `ttl`; the edge validates with
 expiry; every request still counts toward play usage. Do not feed these URLs
 to the ADN Player component.
 
-Canonical docs: https://audiodeliverynetwork.com/docs/api/signing-keys
+Canonical docs: https://audiodelivery.net/docs/api/signing-keys
 
 ## Cross-refs
 

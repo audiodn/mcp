@@ -47,7 +47,7 @@ export function createKnowledgeTools(
               message:
                 'AudioDN account login is required for live API tools. On the hosted MCP endpoint (https://mcp.audiodelivery.net/mcp), complete OAuth in your client (sign up or log in). That flow creates your organization, default collection, and recommended output presets. Then retry the upload or player action.',
               hosted_mcp_url: 'https://mcp.audiodelivery.net/mcp',
-              account_url: 'https://account.audiodeliverynetwork.com',
+              account_url: 'https://account.audiodelivery.net',
             },
     },
     {

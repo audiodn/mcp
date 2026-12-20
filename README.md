@@ -36,7 +36,7 @@ npx @audiodn/mcp
 
 Point a remote-capable MCP client at `https://mcp.audiodelivery.net/mcp` with
 **no** Authorization header. The client runs the MCP OAuth flow: you sign in at
-`account.audiodeliverynetwork.com`, pick an organization, and Allow. That mints
+`account.audiodelivery.net`, pick an organization, and Allow. That mints
 a revocable API Access key (visible under Settings → API Keys as `MCP · …`).
 Delete that key to disconnect.
 
@@ -47,7 +47,7 @@ URL, or local stdio with `ADN_API_KEY` below.
 
 Knowledge/doc tools work with **no key**. For live API tools, set a server-side
 AudioDN API Access key (mint one in the dashboard at
-<https://account.audiodeliverynetwork.com> under Settings → API Keys).
+<https://account.audiodelivery.net> under Settings → API Keys).
 
 ```bash
 export ADN_API_KEY="adn_..."
@@ -335,7 +335,7 @@ release.
 
 ## Reference
 
-- MCP docs: <https://audiodeliverynetwork.com/docs/mcp>
-- API docs: <https://audiodeliverynetwork.com/docs/api>
-- OpenAPI spec: <https://audiodeliverynetwork.com/openapi.json>
-- For-AI-agents guide: <https://audiodeliverynetwork.com/for-ai-agents>
+- MCP docs: <https://audiodelivery.net/docs/mcp>
+- API docs: <https://audiodelivery.net/docs/api>
+- OpenAPI spec: <https://audiodelivery.net/openapi.json>
+- For-AI-agents guide: <https://audiodelivery.net/for-ai-agents>

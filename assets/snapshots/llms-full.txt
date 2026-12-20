@@ -25,7 +25,7 @@ AudioDN is developer-primary with a dashboard-led path for creators.
 
 - **Developers** — REST API, OpenAPI 3.1 spec, drop-in web components, scoped client-side keys.
 - **Platforms** (SaaS, marketplaces, media platforms) — server-provisioned upload and play sessions, webhooks, multi-tenant collections.
-- **Creators** (no-code) — dashboard-led upload, embed snippets, time-limited share links. See https://audiodeliverynetwork.com/for-creators.
+- **Creators** (no-code) — dashboard-led upload, embed snippets, time-limited share links. See https://audiodelivery.net/for-creators.
 
 ## 3. Integration approaches
 
@@ -41,9 +41,9 @@ Use ADN's API directly from your server to store tracks and fetch them for playb
 Use ADN's API server-to-server to provision upload and play sessions, then pass those session IDs to ADN's web components on the frontend. Your backend controls who can upload and play; the components handle the UI. Best for SaaS products, paywalled content, and subscription services.
 
 Detailed guides:
-- https://audiodeliverynetwork.com/docs/integration
-- https://audiodeliverynetwork.com/docs/integration/uploading
-- https://audiodeliverynetwork.com/docs/integration/playback
+- https://audiodelivery.net/docs/integration
+- https://audiodelivery.net/docs/integration/uploading
+- https://audiodelivery.net/docs/integration/playback
 
 ## 4. Key concepts
 
@@ -56,20 +56,20 @@ Detailed guides:
 - **Play Session** — short-lived token granting access to specific tracks and variants. Configurable TTL, scopable to a single end-user identifier.
 - **Signed URL** — time-gated playback URL minted by a play session.
 - **Client-Side API Key** — scoped key for embedding in web/mobile (Player role: read playback; Uploader role: write to one collection).
-- **Inline Share Key** — public no-auth URL key that redirects to a single track variant. Key is in the URL path; each request mints a fresh signed CDN URL. See https://audiodeliverynetwork.com/docs/api/share.
+- **Inline Share Key** — public no-auth URL key that redirects to a single track variant. Key is in the URL path; each request mints a fresh signed CDN URL. See https://audiodelivery.net/docs/api/share.
 - **API Access Key** — full-access key for server-to-server calls. Server-only.
 - **Creator** — a sub-account under a client (artist, podcaster, contributor) used for usage tracking, access control, and analytics.
 
 ## 5. URLs
 
-- Marketing site: https://audiodeliverynetwork.com
-- Documentation: https://audiodeliverynetwork.com/docs
+- Marketing site: https://audiodelivery.net
+- Documentation: https://audiodelivery.net/docs
 - API base URL: https://api.audiodelivery.net (all endpoints prefixed with /v1)
-- OpenAPI 3.1 spec: https://audiodeliverynetwork.com/openapi.json
-- Markdown docs tree: https://audiodeliverynetwork.com/docs/llms-tree.md (every docs page is also available as clean Markdown at its `.md` twin)
-- AI-agent integration guide: https://audiodeliverynetwork.com/for-ai-agents
-- Account dashboard: https://account.audiodeliverynetwork.com
-- Status: https://status.audiodeliverynetwork.com
+- OpenAPI 3.1 spec: https://audiodelivery.net/openapi.json
+- Markdown docs tree: https://audiodelivery.net/docs/llms-tree.md (every docs page is also available as clean Markdown at its `.md` twin)
+- AI-agent integration guide: https://audiodelivery.net/for-ai-agents
+- Account dashboard: https://account.audiodelivery.net
+- Status: https://status.audiodelivery.net
 - Components (npm): @audiodn/components — https://www.npmjs.com/package/@audiodn/components
 
 ## 6. Authentication
@@ -92,11 +92,11 @@ Key roles:
 - **Server-side API key** — full access. Mint and store on the server only.
 - **Client-side keys** — scoped to a single collection or track. Roles: Player (read-only playback) and Uploader (write to one collection). Safe to embed in browsers and mobile apps.
 
-Mint, scope, and rotate keys at https://account.audiodeliverynetwork.com (Settings → API Keys).
+Mint, scope, and rotate keys at https://account.audiodelivery.net (Settings → API Keys).
 
 ## 7. API endpoint inventory
 
-All endpoints are prefixed with `/v1/`. Complete schemas at https://audiodeliverynetwork.com/openapi.json.
+All endpoints are prefixed with `/v1/`. Complete schemas at https://audiodelivery.net/openapi.json.
 
 ### Organizations
 - `GET /v1/organization/{organization_id}` — get organization
@@ -184,7 +184,7 @@ The Track Processing webhook fires only on events of note — a terminal status,
 }
 ```
 
-`track.files_completed_at` is `null` on an early `ready` (optional outputs still running) and a timestamp once the full set is done. A failed output appears in `files` with `is_success: false`, `url: null`, and the reason in `status_text`. Full reference: https://audiodeliverynetwork.com/docs/webhooks/track-processing.
+`track.files_completed_at` is `null` on an early `ready` (optional outputs still running) and a timestamp once the full set is done. A failed output appears in `files` with `is_success: false`, `url: null`, and the reason in `status_text`. Full reference: https://audiodelivery.net/docs/webhooks/track-processing.
 
 The Output webhook fires once per output (rather than once per track), so integrations do not have to unpack the full `files[]` array. It is configured in the organization dashboard and stored as `organization.webhook_url_file`. Every output — success or failure — is recorded as a `file` row. Event names remain `track_file.created` / `track_file.failed`. Delivery is unsigned and at-least-once with no automatic retry.
 
@@ -207,7 +207,7 @@ The Output webhook fires once per output (rather than once per track), so integr
 }
 ```
 
-Full reference: https://audiodeliverynetwork.com/docs/webhooks/outputs.
+Full reference: https://audiodelivery.net/docs/webhooks/outputs.
 
 ### Error envelope
 
@@ -254,12 +254,12 @@ Custom element tag names: `<audiodn-player>`, `<audiodn-uploader>`, `<audiodn-re
 ></audiodn-uploader>
 ```
 
-Component reference: https://audiodeliverynetwork.com/docs/components/player, https://audiodeliverynetwork.com/docs/components/uploader, https://audiodeliverynetwork.com/docs/components/recorder, https://audiodeliverynetwork.com/docs/components/waveform.
-Integration overviews: https://audiodeliverynetwork.com/docs/integration/web-components, https://audiodeliverynetwork.com/docs/integration/rest.
+Component reference: https://audiodelivery.net/docs/components/player, https://audiodelivery.net/docs/components/uploader, https://audiodelivery.net/docs/components/recorder, https://audiodelivery.net/docs/components/waveform.
+Integration overviews: https://audiodelivery.net/docs/integration/web-components, https://audiodelivery.net/docs/integration/rest.
 
 ## 9. Minimal setup
 
-1. Sign up at https://account.audiodeliverynetwork.com and mint a server-side API key.
+1. Sign up at https://account.audiodelivery.net and mint a server-side API key.
 2. (Optional) Create a collection: `POST /v1/collection` with `{ "title": "..." }`.
 3. Mint an upload session: `POST /v1/upload_session` with `{ "collection_id": "..." }`. Response includes `upload_session_id`. Optionally include a nested `track` object to also receive `track_id` and `track_upload.upload_url` on that response (you can still add more tracks later).
 4. Create a track within the session (skip if you already used the nested `track` on step 3, or use this for additional files): `POST /v1/upload/{upload_session_id}/track` with `{ "file_name": "..." }` (no Bearer needed; the session ID authorizes it). Response includes `track_id` and `track_upload.upload_url`. Upload the audio bytes (PUT) to that signed URL. Repeat this step once per additional file.
@@ -283,7 +283,7 @@ Standard audio processing is included on every plan (transcoding, previews, wave
 
 Creator and Business plans include a 30-day free trial.
 
-Full pricing page: https://audiodeliverynetwork.com/pricing
+Full pricing page: https://audiodelivery.net/pricing
 
 ## 11. Trust and security
 
@@ -294,54 +294,54 @@ Full pricing page: https://audiodeliverynetwork.com/pricing
 - **Sub-processors**: Cloudflare (R2, Workers, edge cache), Stripe (billing).
 - **AI training**: we do not train models on your audio.
 - **Compliance posture**: SOC 2 in progress. GDPR DPA available on request.
-- **Responsible disclosure**: security@audiodeliverynetwork.com
+- **Responsible disclosure**: security@audiodelivery.net
 
 ## 12. Documentation map
 
 Every page below is also available as clean Markdown by appending `.md` to its URL
-(e.g. https://audiodeliverynetwork.com/docs/api/tracks.md).
+(e.g. https://audiodelivery.net/docs/api/tracks.md).
 
-- https://audiodeliverynetwork.com/docs — Overview and starting points
-- https://audiodeliverynetwork.com/docs/concepts — Core concepts and track lifecycle
-- https://audiodeliverynetwork.com/docs/output-presets — Available output types (legacy /docs/variant-types redirects)
-- https://audiodeliverynetwork.com/docs/guides/voice — Voice and transcription
-- https://audiodeliverynetwork.com/docs/api — API reference overview
-- https://audiodeliverynetwork.com/docs/api/organizations — Organization endpoints
-- https://audiodeliverynetwork.com/docs/api/creators — Creator endpoints
-- https://audiodeliverynetwork.com/docs/api/collections — Collection endpoints
-- https://audiodeliverynetwork.com/docs/api/tracks — Track endpoints (includes GET /v1/track/{id}/processing)
-- https://audiodeliverynetwork.com/docs/api/covers — Cover image endpoints
-- https://audiodeliverynetwork.com/docs/api/upload-sessions — Upload session endpoints
-- https://audiodeliverynetwork.com/docs/api/play-sessions — Play session endpoints
-- https://audiodeliverynetwork.com/docs/api/signing-keys — URL Signing keys (HMAC delivery URLs)
-- https://audiodeliverynetwork.com/docs/api/share — Inline Share keys
-- https://audiodeliverynetwork.com/docs/api/output-presets — Output Presets API (legacy /docs/api/variants redirects)
-- https://audiodeliverynetwork.com/docs/webhooks/track-processing — Track Processing webhook (fires on terminal status / files_completed_at only)
-- https://audiodeliverynetwork.com/docs/webhooks/outputs — Output webhook (fires once per output; legacy /docs/webhooks/track-files redirects)
-- https://audiodeliverynetwork.com/docs/webhooks/collection-sync — Collection Sync webhook (collection create/update/delete events)
-- https://audiodeliverynetwork.com/docs/integration — Integrations overview (Web Components, REST, MCP, webhooks)
-- https://audiodeliverynetwork.com/docs/integration/web-components — Web Components overview
-- https://audiodeliverynetwork.com/docs/integration/rest — REST API overview
-- https://audiodeliverynetwork.com/docs/integration/webhooks — Webhooks overview
-- https://audiodeliverynetwork.com/docs/integration/uploading — Uploading audio guide
-- https://audiodeliverynetwork.com/docs/integration/playback — Playback and delivery guide
-- https://audiodeliverynetwork.com/docs/components/player — Player web component
-- https://audiodeliverynetwork.com/docs/components/uploader — Uploader web component
-- https://audiodeliverynetwork.com/docs/components/recorder — Recorder web component
-- https://audiodeliverynetwork.com/docs/components/waveform — Waveform web component
-- https://audiodeliverynetwork.com/docs/mcp — MCP server
+- https://audiodelivery.net/docs — Overview and starting points
+- https://audiodelivery.net/docs/concepts — Core concepts and track lifecycle
+- https://audiodelivery.net/docs/output-presets — Available output types (legacy /docs/output-presets redirects)
+- https://audiodelivery.net/docs/guides/voice — Voice and transcription
+- https://audiodelivery.net/docs/api — API reference overview
+- https://audiodelivery.net/docs/api/organizations — Organization endpoints
+- https://audiodelivery.net/docs/api/creators — Creator endpoints
+- https://audiodelivery.net/docs/api/collections — Collection endpoints
+- https://audiodelivery.net/docs/api/tracks — Track endpoints (includes GET /v1/track/{id}/processing)
+- https://audiodelivery.net/docs/api/covers — Cover image endpoints
+- https://audiodelivery.net/docs/api/upload-sessions — Upload session endpoints
+- https://audiodelivery.net/docs/api/play-sessions — Play session endpoints
+- https://audiodelivery.net/docs/api/signing-keys — URL Signing keys (HMAC delivery URLs)
+- https://audiodelivery.net/docs/api/share — Inline Share keys
+- https://audiodelivery.net/docs/api/output-presets — Output Presets API (legacy /docs/api/output-presets redirects)
+- https://audiodelivery.net/docs/webhooks/track-processing — Track Processing webhook (fires on terminal status / files_completed_at only)
+- https://audiodelivery.net/docs/webhooks/outputs — Output webhook (fires once per output; legacy /docs/webhooks/outputs redirects)
+- https://audiodelivery.net/docs/webhooks/collection-sync — Collection Sync webhook (collection create/update/delete events)
+- https://audiodelivery.net/docs/integration — Integrations overview (Web Components, REST, MCP, webhooks)
+- https://audiodelivery.net/docs/integration/web-components — Web Components overview
+- https://audiodelivery.net/docs/integration/rest — REST API overview
+- https://audiodelivery.net/docs/integration/webhooks — Webhooks overview
+- https://audiodelivery.net/docs/integration/uploading — Uploading audio guide
+- https://audiodelivery.net/docs/integration/playback — Playback and delivery guide
+- https://audiodelivery.net/docs/components/player — Player web component
+- https://audiodelivery.net/docs/components/uploader — Uploader web component
+- https://audiodelivery.net/docs/components/recorder — Recorder web component
+- https://audiodelivery.net/docs/components/waveform — Waveform web component
+- https://audiodelivery.net/docs/mcp — MCP server
 
 ## 13. Examples and runnable projects
 
-Practical walkthroughs are listed under https://audiodeliverynetwork.com/explore. Each article covers
+Practical walkthroughs are listed under https://audiodelivery.net/explore. Each article covers
 a real workflow with HTTP requests, dependency snippets, and a live demo where it helps.
 
-- https://audiodeliverynetwork.com/explore — Explore index (AI or direct integration + use cases)
-- https://audiodeliverynetwork.com/explore/ai — MCP setup for AI coding assistants
-- https://audiodeliverynetwork.com/explore/build — Direct API and web-component integration
-- https://audiodeliverynetwork.com/examples/prepare-audio-for-playback — Upload, process, and play
-- https://audiodeliverynetwork.com/examples/handling-voice — Capture, store, and play speech with Opus
-- https://audiodeliverynetwork.com/examples/preview-clip-player — Short public previews
+- https://audiodelivery.net/explore — Explore index (AI or direct integration + use cases)
+- https://audiodelivery.net/explore/ai — MCP setup for AI coding assistants
+- https://audiodelivery.net/explore/build — Direct API and web-component integration
+- https://audiodelivery.net/examples/prepare-audio-for-playback — Upload, process, and play
+- https://audiodelivery.net/examples/handling-voice — Capture, store, and play speech with Opus
+- https://audiodelivery.net/examples/preview-clip-player — Short public previews
 
 Two runnable projects ship in the AudioDN repository, each with a README.md and an AGENTS.md:
 
@@ -375,10 +375,10 @@ one-way sync, so the kit stays consistent with the API without the site dependin
 
 ## 15. AudioDN MCP server (Model Context Protocol)
 
-Canonical docs: https://audiodeliverynetwork.com/docs/mcp
-Connect guide: https://audiodeliverynetwork.com/docs/mcp/connect
-Tools & resources: https://audiodeliverynetwork.com/docs/mcp/tools
-Human walkthrough: https://audiodeliverynetwork.com/explore/ai/
+Canonical docs: https://audiodelivery.net/docs/mcp
+Connect guide: https://audiodelivery.net/docs/mcp/connect
+Tools & resources: https://audiodelivery.net/docs/mcp/tools
+Human walkthrough: https://audiodelivery.net/explore/ai/
 
 For assistants that speak the Model Context Protocol (Cursor, Claude Desktop, Claude Code, VS Code,
 Codex, and others), the AudioDN MCP server lets the assistant call the API and look up canonical
@@ -386,7 +386,7 @@ endpoints directly. There are two ways to connect:
 
 - Hosted (recommended): Streamable HTTP at https://mcp.audiodelivery.net/mcp with no API key in the
   client config. Compatible clients discover OAuth protected-resource metadata and complete
-  authorization code + PKCE. Sign in at account.audiodeliverynetwork.com, pick an organization, and
+  authorization code + PKCE. Sign in at account.audiodelivery.net, pick an organization, and
   Allow. Consent mints a revocable API Access key labeled `MCP · …` under Settings → API Keys; delete
   that key to disconnect. Legacy `Authorization: Bearer adn_...` / `X-ADN-API-Key` still work.
   Knowledge and live tools (including deletes) require authentication on the hosted endpoint.
@@ -413,6 +413,6 @@ The bundled snapshots derive from this site's canonical OpenAPI and llms-full.tx
 
 ## 16. Contact
 
-- Sales: sales@audiodeliverynetwork.com
-- Support: support@audiodeliverynetwork.com
-- Security: security@audiodeliverynetwork.com
+- Sales: sales@audiodelivery.net
+- Support: support@audiodelivery.net
+- Security: security@audiodelivery.net
