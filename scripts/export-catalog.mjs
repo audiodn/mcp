@@ -25,7 +25,7 @@ const store = loadDocStore();
 // Category for each live tool, in display order. Anything unmatched lands in
 // "other" and makes this script exit 1, so every new tool gets a category.
 const CATEGORIES = [
-  ['workflows', /^adn_(setup_gated_playback|transcribe_track|get_transcript)$/],
+  ['workflows', /^adn_(setup_gated_playback|transcribe_track|get_transcript|reprocess_track)$/],
   ['find', /^adn_(find_resource|list_tracks|get_track|get_processing|wait_for_processing|get_cover_status)$/],
   ['uploads', /^adn_(create_track|create_upload_session|get_upload_session|create_track_in_upload_session|update_track|delete_track|create_track_cover)$/],
   ['library', /^adn_(list|get|create|update|delete)_(creator|creators|collection|collections)$|^adn_create_collection_cover$/],

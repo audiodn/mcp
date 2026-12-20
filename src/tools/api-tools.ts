@@ -1220,6 +1220,7 @@ export const OPERATION_TOOL_MAP: Record<string, string | null> = {
   getTrackCoverStatus: 'adn_get_cover_status',
   addTrackVariant: 'adn_create_track_variant',
   addTrackOutput: 'adn_create_track_output',
+  reprocessTrack: 'adn_reprocess_track',
   createUploadSession: 'adn_create_upload_session',
   getUploadSession: 'adn_get_upload_session',
   createUploadSessionTrack: 'adn_create_track_in_upload_session',

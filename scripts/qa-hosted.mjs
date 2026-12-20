@@ -41,7 +41,7 @@ check('initialize', init.status === 200 && !!init.json.result?.serverInfo, JSON.
 await rpc('notifications/initialized', {}, { notify: true })
 
 const tools = (await rpc('tools/list', {})).json.result?.tools || []
-check(`tools/list returns 74 tools (got ${tools.length})`, tools.length === 74)
+check(`tools/list returns 75 tools (got ${tools.length})`, tools.length === 75)
 const prompts = (await rpc('prompts/list', {})).json.result?.prompts || []
 check(`prompts/list returns 6 prompts (got ${prompts.length})`, prompts.length === 6)
 

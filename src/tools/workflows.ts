@@ -98,6 +98,22 @@ export function createWorkflowTools(client: AdnClient): ToolDef[] {
         }),
     },
     {
+      name: 'adn_reprocess_track',
+      description:
+        'Run a track\'s outputs again in one job (POST /v1/track/:id/reprocess). With no output_indexes it reruns outputs that failed or were never produced (for example a preset added after the upload); with output_indexes it reruns exactly those, even if they succeeded. Each output overwrites its previous file. Transcription reruns only when its index is named (it spends AI Credits; 402 if the balance is too low). Use it for "the preview failed, try again" or "regenerate the hq file". Then adn_wait_for_processing (target track_settled).',
+      inputSchema: z.object({
+        track_id: z.string().uuid(),
+        output_indexes: z
+          .array(z.string().min(1))
+          .min(1)
+          .optional()
+          .describe('Outputs to run again (e.g. ["preview"]). Omit to rerun failed or missing outputs.'),
+      }),
+      annotations: { ...WRITE, title: 'Reprocess track' },
+      handler: (args: any) =>
+        client.reprocessTrack(args.track_id, args.output_indexes ? { output_indexes: args.output_indexes } : {}),
+    },
+    {
       name: 'adn_get_transcript',
       description:
         'Get a track\'s transcript text and language, plus the state of its transcribe output(s) (pending / ready / failed) and the captions file index. The WebVTT captions file is delivered like any output: include its index in a play session to get a signed URL.',

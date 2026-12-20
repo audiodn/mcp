@@ -20,8 +20,19 @@
 - Server instructions rewritten as an intent map with fr/es/de vocabulary.
   Six MCP prompts (`preview-then-full`, `add-player`, `collect-uploads`,
   `output-presets`, `transcribe`, `usage-report`) on stdio and hosted.
-- Domain is audiodelivery.net everywhere. Bundled OpenAPI snapshot is 1.6.0.
-  Requires the API release that adds `GET /v1/track` and transcribe outputs.
+- `adn_reprocess_track`: rerun a track's failed or missing outputs, or named
+  ones (transcription only when named). `adn_apply_output_preset_category`
+  takes `apply_to_existing` (+ `collection_id`); transcription presets are
+  never backfilled.
+- Hosted: the uploader and recorder embed builders work signed out, like the
+  player builder.
+- `adn_search_docs` understands French, Spanish, and German requests (accent
+  folding, stopwords, a core-vocabulary map to English) and ranks with idf.
+- `npm run qa:hosted [url]` drives a deployed server over JSON-RPC in four
+  languages.
+- Domain is audiodelivery.net everywhere. Bundled OpenAPI snapshot is 1.6.3.
+  Requires the API release that adds `GET /v1/track`, transcribe outputs,
+  `apply_category` backfill, and `POST /v1/track/{id}/reprocess`.
 
 ## 0.9.0
 

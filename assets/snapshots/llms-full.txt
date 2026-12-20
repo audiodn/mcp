@@ -144,7 +144,12 @@ All endpoints are prefixed with `/v1/`. Complete schemas at https://audiodeliver
 ### Output presets
 - `GET /v1/output_preset` — list output presets (limit, offset). Legacy alias: `GET /v1/variant`
 - `GET /v1/output_preset/{output_preset_id}` — get an output preset. Legacy alias: `GET /v1/variant/{variant_id}`
-- `POST /v1/track/{track_id}/output` — add a track-specific output to an already-processed track and queue processing (legacy alias: `POST /v1/track/{track_id}/variant`). Body uses `output_type_id` (legacy `variant_type_id`). Types: `transcode`, `preview`. Codec settings optional (default `aac`/128 kbps); lossy codecs only (`aac`, `mp3`, `ogg`, `opus`). Requires a unique `index`. Bumps the track to `processing`, then back to `ready`.
+- `POST /v1/output_preset` — create an organization preset (`transcode` or `preview`); `apply_to_existing: true` also processes existing tracks (optional `collection_id`)
+- `PUT /v1/output_preset/{output_preset_id}` — update notes, `is_required`, `is_require_lossless_source`
+- `DELETE /v1/output_preset/{output_preset_id}` — delete a preset (not `original` or `cover`)
+- `POST /v1/output_preset/apply_category` — add recommended presets for `category_id` (podcasting, music, ecommerce, audiobooks, voice_messages, video, general); `apply_to_existing` backfills existing tracks except transcription
+- `POST /v1/track/{track_id}/output` — add a track-specific output to an already-processed track and queue processing (legacy alias: `POST /v1/track/{track_id}/variant`). Body uses `output_type_id` (legacy `variant_type_id`). Types: `transcode`, `preview`, `transcribe` (WebVTT captions; spends AI Credits; 402 when the balance is too low). Codec settings optional (default `aac`/128 kbps); lossy codecs only (`aac`, `mp3`, `ogg`, `opus`). Requires a unique `index`. Bumps the track to `processing`, then back to `ready`.
+- `POST /v1/track/{track_id}/reprocess` — run a track's outputs again in one job: no body reruns failed or missing outputs; `output_indexes` reruns exactly those (transcription only when named). Outputs overwrite their previous files.
 
 ### Track upload lifecycle
 

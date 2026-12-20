@@ -248,6 +248,7 @@ without `ADN_API_KEY`.
 | `adn_apply_output_preset_category` | Seed recommended presets for a use-case category | write |
 | `adn_create_track_output` | Add a track-specific transcode, preview, or transcribe output (legacy: `adn_create_track_variant`) | write |
 | `adn_transcribe_track` / `adn_get_transcript` | Transcribe a track (AI Credits; language optional, diarize) and read the text + captions state | write / read-only |
+| `adn_reprocess_track` | Run a track's failed or missing outputs again, or named ones (transcription only when named) | write |
 | `adn_setup_gated_playback` | Preview for everyone, full version after purchase: preview-only key, public HTML, server code (node/python/php), paid-page HTML | write |
 | `adn_get_cover_status` | Cover colour extraction status | read-only |
 | `adn_get_webhooks` / `adn_set_webhooks` / `adn_test_webhook` | Read, set or clear, and test organization webhook URLs | read-only / write |
