@@ -23,7 +23,7 @@ const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 const store = loadDocStore();
 
 // Category for each live tool, in display order. Anything unmatched lands in
-// "other" and fails the test in test/catalog.test.ts so it gets a home.
+// "other" and makes this script exit 1, so every new tool gets a category.
 const CATEGORIES = [
   ['workflows', /^adn_(setup_gated_playback|transcribe_track|get_transcript)$/],
   ['find', /^adn_(find_resource|list_tracks|get_track|get_processing|wait_for_processing|get_cover_status)$/],
@@ -88,6 +88,12 @@ const catalog = {
     args: p.args.map((a) => a.name),
   })),
 };
+
+const homeless = catalog.tools.filter((t) => t.category === 'other').map((t) => t.name);
+if (homeless.length) {
+  console.error(`export-catalog: no category for ${homeless.join(', ')} (add it to CATEGORIES)`);
+  process.exit(1);
+}
 
 const json = `${JSON.stringify(catalog, null, 2)}\n`;
 const out = process.argv[2];
