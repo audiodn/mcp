@@ -25,8 +25,9 @@ language of the user's request does not matter, only the audio's.
 
 ## Every upload
 
-`adn_apply_output_preset_category` with a speech category (podcast, voice)
-seeds a transcription preset with the other recommended outputs. Organization-wide
+`adn_apply_output_preset_category` with category `podcasting` or `audiobooks`
+seeds a `transcript` preset with the other recommended outputs (other
+categories, including `voice_messages`, do not include transcription). Organization-wide
 transcription is gated by AI Credits; if it does not appear, enable it in the
 dashboard (Output presets).
 

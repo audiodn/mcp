@@ -85,7 +85,7 @@ Besides the local `npx` stdio server above, AudioDN runs the same tool set as a
   `/health` returns machine-readable server info.
 - **Auth — OAuth account login:** compatible clients discover
   `/.well-known/oauth-protected-resource` and complete authorization code + PKCE
-  against this host. Knowledge tools and `adn_build_player_embed` work without an
+  against this host. Knowledge tools and the three embed builders work without an
   account. Live API tool calls (and `adn_sign_in`) return `401` with a
   `WWW-Authenticate` challenge so the client starts OAuth. Pasted API Access
   keys are **rejected** on the hosted endpoint — use OAuth there, or local
@@ -286,7 +286,7 @@ An agent helping a user host a podcast might call:
    still be playable. To wait for one file (waveform, preview), use
    `target: "track_output"` and `output_index`.
 7. `adn_list_output_presets()` — pick real output indexes (e.g. `hq`, `lq`).
-8. `adn_create_play_session({ scope: "track", track_id, variants: ["hq"] })` —
+8. `adn_create_play_session({ scope: "track", track_id, output_indexes: ["hq"] })` —
    returns a `play_session_id` (for the ADN Player) plus signed file URLs on
    `first_track` (for a custom player).
 

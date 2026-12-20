@@ -1034,7 +1034,7 @@ export function createApiTools(
     {
       name: 'adn_get_usage',
       description:
-        'Organization usage and cost over time (GET /v1/usage). Returns summary totals plus a day- or month-bucketed series of plays (R2 GET deliveries, aggregated per organization — not per-track or per-output-preset), stored outputs, jobs, process_time, storage, and cost. Requires a full API Access key. from/to are ISO dates; default range is the start of the current month to now.',
+        'Organization usage and cost over time (GET /v1/usage). Returns summary totals plus a day- or month-bucketed series. Its `plays` field counts file deliveries (R2 GETs, per organization — not listens, tracks, or outputs); for listens use adn_get_plays (play sessions) and for per-output requests adn_get_delivery. Also stored outputs, jobs, process_time, storage, and cost. Requires a full API Access key. from/to are ISO dates; default range is the start of the current month to now.',
       inputSchema: z.object({
         from: usageDate,
         to: usageDate,
