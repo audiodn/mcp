@@ -4,13 +4,13 @@
   "sources": [
     {
       "name": "openapi.json",
-      "url": "file:///Volumes/DEV/audiodn/audiodn-mono/www/public/openapi.json",
+      "url": "https://audiodelivery.net/openapi.json",
       "fetchedAt": "2026-12-20",
       "sha256": "337a2ed664491a138c1c357bdf8e7eb28675241b8128f3da9a187b3b3e5202e6"
     },
     {
       "name": "llms-full.txt",
-      "url": "file:///Volumes/DEV/audiodn/audiodn-mono/www/public/llms-full.txt",
+      "url": "https://audiodelivery.net/llms-full.txt",
       "fetchedAt": "2026-12-20",
       "sha256": "b2f307227609bfc58124669795dacadbc328a0695934449bd70d085601744fea"
     },
