@@ -10,7 +10,7 @@ export function organizationIdFromApiKey(apiKey: string): string {
   const trimmed = apiKey.trim();
   if (trimmed.length < 22) {
     throw new Error(
-      'API key is too short to contain an organization prefix (expected short-uuid + secret).',
+      'This does not look like a full AudioDN API key (it is too short). Copy the whole key; its first 22 characters identify the organization.',
     );
   }
   const prefix = trimmed.slice(0, 22);
@@ -18,7 +18,7 @@ export function organizationIdFromApiKey(apiKey: string): string {
     return translator.toUUID(prefix);
   } catch {
     throw new Error(
-      'Could not derive organization_id from the API key prefix. Pass organization_id explicitly.',
+      'This does not look like a full AudioDN API key: its first 22 characters should identify the organization. Copy the whole key from the dashboard or from the tool that minted it.',
     );
   }
 }

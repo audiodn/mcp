@@ -1,3 +1,5 @@
+import { fold, queryTerms } from './multilingual.js';
+
 export const GUIDE_TOPICS = [
   'authentication',
   'upload',
@@ -48,6 +50,8 @@ interface CorpusDoc {
   title: string;
   source: string;
   text: string;
+  /** Lowercased, accent-folded text used for matching. */
+  folded?: string;
 }
 
 /**
@@ -221,14 +225,24 @@ export class DocStore {
     const terms = tokenize(query);
     if (terms.length === 0) return [];
     const hits: SearchHit[] = [];
+    // Rare terms count more (idf), and repeats are capped so long pages that
+    // mention a common word everywhere don't drown out the specific answer.
+    const n = this.corpus.length;
+    const weight = new Map<string, number>();
+    for (const term of terms) {
+      const df = this.corpus.filter((d) => (d.folded ?? fold(d.text)).includes(term)).length;
+      weight.set(term, Math.log(1 + n / (1 + df)));
+    }
     for (const doc of this.corpus) {
-      const haystack = doc.text.toLowerCase();
-      const titleLc = doc.title.toLowerCase();
+      const haystack = doc.folded ?? fold(doc.text);
+      const titleLc = fold(doc.title);
       let score = 0;
       for (const term of terms) {
-        score += countOccurrences(haystack, term);
-        if (titleLc.includes(term)) score += 3;
+        const w = weight.get(term) ?? 1;
+        score += Math.min(countOccurrences(haystack, term), 5) * w;
+        if (titleLc.includes(term)) score += 3 * w;
       }
+      score = Math.round(score * 10) / 10;
       if (score > 0) {
         hits.push({
           title: doc.title,
@@ -269,16 +283,13 @@ export class DocStore {
     for (const [topic, text] of this.guides) {
       corpus.push({ title: `guide: ${topic}`, source: 'guide', text });
     }
+    for (const doc of corpus) doc.folded = fold(doc.text);
     this.corpus = corpus;
   }
 }
 
 function tokenize(query: string): string[] {
-  return query
-    .toLowerCase()
-    .split(/[^a-z0-9_]+/)
-    .map((t) => t.trim())
-    .filter((t) => t.length > 1);
+  return queryTerms(query);
 }
 
 function countOccurrences(haystack: string, term: string): number {
@@ -293,7 +304,7 @@ function countOccurrences(haystack: string, term: string): number {
 }
 
 function makeSnippet(text: string, terms: string[]): string {
-  const lc = text.toLowerCase();
+  const lc = fold(text);
   let pos = -1;
   for (const term of terms) {
     const i = lc.indexOf(term);

@@ -14,8 +14,10 @@ const KNOWLEDGE_TOOL_NAMES = new Set([
   'adn_get_guide',
   'adn_list_output_types',
   'adn_list_variant_types',
-  // Offline HTML composer — no API call, no account required.
+  // Offline HTML composers: no API call, no account required.
   'adn_build_player_embed',
+  'adn_build_uploader_embed',
+  'adn_build_recorder_embed',
 ]);
 
 /** Tools that are allowed without an account. */

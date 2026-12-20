@@ -32,7 +32,8 @@
     "manual": "node manual/run.mjs",
     "deploy": "npm run sync && npm test && wrangler deploy",
     "cf-typegen": "wrangler types",
-    "prepublishOnly": "npm run sync && npm run test && npm run build && node scripts/check-snapshots.mjs"
+    "prepublishOnly": "npm run sync && npm run test && npm run build && node scripts/check-snapshots.mjs",
+    "qa:hosted": "node scripts/qa-hosted.mjs"
   },
   "keywords": [
     "audiodn",

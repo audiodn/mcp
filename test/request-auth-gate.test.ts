@@ -47,6 +47,18 @@ describe('mcpRequestRequiresOAuth', () => {
     await expect(mcpRequestRequiresOAuth(req)).resolves.toBe(true);
   });
 
+  it.each(['adn_build_player_embed', 'adn_build_uploader_embed', 'adn_build_recorder_embed'])(
+    'allows %s without OAuth (offline embed builder)',
+    async (name) => {
+      const req = new Request('https://x/mcp', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: {} } }),
+      });
+      await expect(mcpRequestRequiresOAuth(req)).resolves.toBe(false);
+    },
+  );
+
   it('allows adn_build_player_embed without OAuth', async () => {
     const req = new Request('https://x/mcp', {
       method: 'POST',
